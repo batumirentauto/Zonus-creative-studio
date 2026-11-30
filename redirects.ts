@@ -146,6 +146,8 @@ export const redirects: NextConfig['redirects'] = async () => {
     { source: "/boomer-ru", destination: "https://mediators-production.up.railway.app/boomer/ru.html", permanent: false },
     { source: "/lober", destination: "https://mediators-production.up.railway.app/lober/", permanent: false },
     { source: "/lober-ru", destination: "https://mediators-production.up.railway.app/lober/ru.html", permanent: false },
+    { source: "/goyette", destination: "https://mediators-production.up.railway.app/goyette/", permanent: false },
+    { source: "/goyette-ru", destination: "https://mediators-production.up.railway.app/goyette/ru.html", permanent: false },
     { source: "/javore", destination: "https://mediators-production.up.railway.app/javore/", permanent: false },
     { source: "/javore-ru", destination: "https://mediators-production.up.railway.app/javore/ru.html", permanent: false },
   ]
