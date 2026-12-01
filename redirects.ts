@@ -2,6 +2,7 @@ import type { NextConfig } from 'next'
 import septicSlugs from './src/septic-slugs.json'
 import fencingSlugs from './src/fencing-slugs.json'
 import treeSlugs from './src/tree-slugs.json'
+import asphaltSlugs from './src/asphalt-slugs.json'
 
 export const redirects: NextConfig['redirects'] = async () => {
   const internetExplorerRedirect = {
@@ -198,6 +199,52 @@ export const redirects: NextConfig['redirects'] = async () => {
     permanent: false,
   }
 
+  // Asphalt Sealcoating & Small Paving Showcase (150 EN + 150 RU) & Dialers (Anna, Ainura, Natalia)
+  const ASPHALT_ORIGIN =
+    process.env.ASPHALT_ORIGIN || 'https://asphalt-swalcoating-production.up.railway.app'
+
+  const asphaltRoot = {
+    source: '/asphalt',
+    destination: `${ASPHALT_ORIGIN}/`,
+    permanent: false,
+  }
+
+  const asphaltWildcard = {
+    source: '/asphalt/:slug*',
+    destination: `${ASPHALT_ORIGIN}/:slug*`,
+    permanent: false,
+  }
+
+  const asphaltCallRoot = {
+    source: '/asphalt-call',
+    destination: `${ASPHALT_ORIGIN}/call`,
+    permanent: false,
+  }
+
+  const asphaltCallWildcard = {
+    source: '/asphalt-call/:path*',
+    destination: `${ASPHALT_ORIGIN}/call/:path*`,
+    permanent: false,
+  }
+
+  const asphaltDialerRedirects = ['anna', 'ainura', 'natalia'].map((mgr) => ({
+    source: `/${mgr}`,
+    destination: `${ASPHALT_ORIGIN}/${mgr}`,
+    permanent: false,
+  }))
+
+  const asphaltRedirects = (asphaltSlugs as string[]).map((slug) => ({
+    source: `/${slug}`,
+    destination: `${ASPHALT_ORIGIN}/${slug}`,
+    permanent: false,
+  }))
+
+  const asphaltSubpathRedirects = (asphaltSlugs as string[]).map((slug) => ({
+    source: `/${slug}/:subpath*`,
+    destination: `${ASPHALT_ORIGIN}/${slug}/:subpath*`,
+    permanent: false,
+  }))
+
   return [
     internetExplorerRedirect,
     rootFencing,
@@ -213,6 +260,13 @@ export const redirects: NextConfig['redirects'] = async () => {
     wildcardTree,
     ...treeSubpathRedirects,
     ...treeRedirects,
+    asphaltRoot,
+    asphaltWildcard,
+    asphaltCallRoot,
+    asphaltCallWildcard,
+    ...asphaltDialerRedirects,
+    ...asphaltSubpathRedirects,
+    ...asphaltRedirects,
     ...mediatorRedirectsList,
     meahTellRedirect,
     meahRedirect,
