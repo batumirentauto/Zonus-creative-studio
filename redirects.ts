@@ -201,7 +201,7 @@ export const redirects: NextConfig['redirects'] = async () => {
 
   // Asphalt Sealcoating & Small Paving Showcase (150 EN + 150 RU) & Dialers (Anna, Ainura, Natalia)
   const ASPHALT_ORIGIN =
-    process.env.ASPHALT_ORIGIN || 'https://asphalt-swalcoating-production.up.railway.app'
+    process.env.ASPHALT_ORIGIN || 'https://asphaltswalcoating-production.up.railway.app'
 
   const asphaltRoot = {
     source: '/asphalt',
