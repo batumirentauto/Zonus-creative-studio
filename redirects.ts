@@ -227,11 +227,12 @@ export const redirects: NextConfig['redirects'] = async () => {
     permanent: false,
   }
 
-  const asphaltDialerRedirects = ['anna', 'ainura', 'natalia'].map((mgr) => ({
-    source: `/${mgr}`,
-    destination: `${ASPHALT_ORIGIN}/${mgr}`,
-    permanent: false,
-  }))
+  const asphaltDialerRedirects = [
+    { source: '/daria', destination: `${ASPHALT_ORIGIN}/daria`, permanent: false },
+    { source: '/anna', destination: `${ASPHALT_ORIGIN}/daria`, permanent: false },
+    { source: '/ainura', destination: `${ASPHALT_ORIGIN}/ainura`, permanent: false },
+    { source: '/natalia', destination: `${ASPHALT_ORIGIN}/natalia`, permanent: false },
+  ]
 
   const asphaltRedirects = (asphaltSlugs as string[]).map((slug) => ({
     source: `/${slug}`,
