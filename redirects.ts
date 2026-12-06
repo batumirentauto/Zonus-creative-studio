@@ -230,7 +230,8 @@ export const redirects: NextConfig['redirects'] = async () => {
   const asphaltDialerRedirects = [
     { source: '/daria', destination: `${ASPHALT_ORIGIN}/daria`, permanent: false },
     { source: '/anna', destination: `${ASPHALT_ORIGIN}/daria`, permanent: false },
-    { source: '/ainura', destination: `${ASPHALT_ORIGIN}/ainura`, permanent: false },
+    { source: '/askar', destination: `${ASPHALT_ORIGIN}/askar`, permanent: false },
+    { source: '/ainura', destination: `${ASPHALT_ORIGIN}/askar`, permanent: false },
     { source: '/natalia', destination: `${ASPHALT_ORIGIN}/natalia`, permanent: false },
   ]
 
