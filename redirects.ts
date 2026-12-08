@@ -3,6 +3,7 @@ import septicSlugs from './src/septic-slugs.json'
 import fencingSlugs from './src/fencing-slugs.json'
 import treeSlugs from './src/tree-slugs.json'
 import asphaltSlugs from './src/asphalt-slugs.json'
+import waterSlugs from './src/water-slugs.json'
 
 export const redirects: NextConfig['redirects'] = async () => {
   const internetExplorerRedirect = {
@@ -247,6 +248,50 @@ export const redirects: NextConfig['redirects'] = async () => {
     permanent: false,
   }))
 
+  // Water Softening & Filtration Showcase (17 EN + 17 RU) & Dialer (Pavel)
+  const WATER_ORIGIN =
+    process.env.WATER_ORIGIN || 'https://watersofteningequipmentsupplier-production.up.railway.app'
+
+  const waterRoot = {
+    source: '/water',
+    destination: `${WATER_ORIGIN}/`,
+    permanent: false,
+  }
+
+  const waterWildcard = {
+    source: '/water/:slug*',
+    destination: `${WATER_ORIGIN}/:slug*`,
+    permanent: false,
+  }
+
+  const waterCallRoot = {
+    source: '/water-call',
+    destination: `${WATER_ORIGIN}/call`,
+    permanent: false,
+  }
+
+  const waterCallWildcard = {
+    source: '/water-call/:path*',
+    destination: `${WATER_ORIGIN}/call/:path*`,
+    permanent: false,
+  }
+
+  const waterDialerRedirects = [
+    { source: '/pavel', destination: `${WATER_ORIGIN}/pavel`, permanent: false },
+  ]
+
+  const waterRedirects = (waterSlugs as string[]).map((slug) => ({
+    source: `/${slug}`,
+    destination: `${WATER_ORIGIN}/${slug}`,
+    permanent: false,
+  }))
+
+  const waterSubpathRedirects = (waterSlugs as string[]).map((slug) => ({
+    source: `/${slug}/:subpath*`,
+    destination: `${WATER_ORIGIN}/${slug}/:subpath*`,
+    permanent: false,
+  }))
+
   return [
     internetExplorerRedirect,
     rootFencing,
@@ -269,6 +314,13 @@ export const redirects: NextConfig['redirects'] = async () => {
     ...asphaltDialerRedirects,
     ...asphaltSubpathRedirects,
     ...asphaltRedirects,
+    waterRoot,
+    waterWildcard,
+    waterCallRoot,
+    waterCallWildcard,
+    ...waterDialerRedirects,
+    ...waterSubpathRedirects,
+    ...waterRedirects,
     ...mediatorRedirectsList,
     meahTellRedirect,
     meahRedirect,
