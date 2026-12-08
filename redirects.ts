@@ -4,6 +4,7 @@ import fencingSlugs from './src/fencing-slugs.json'
 import treeSlugs from './src/tree-slugs.json'
 import asphaltSlugs from './src/asphalt-slugs.json'
 import waterSlugs from './src/water-slugs.json'
+import wellSlugs from './src/well-slugs.json'
 
 export const redirects: NextConfig['redirects'] = async () => {
   const internetExplorerRedirect = {
@@ -292,6 +293,50 @@ export const redirects: NextConfig['redirects'] = async () => {
     permanent: false,
   }))
 
+  // Water Well Drilling, Geothermal & Pump Service Showcase (176 unique EN+RU) & Dialer (Askar)
+  const WELL_ORIGIN =
+    process.env.WELL_ORIGIN || 'https://welldrillingcontractor-production.up.railway.app'
+
+  const wellRoot = {
+    source: '/well',
+    destination: `${WELL_ORIGIN}/`,
+    permanent: false,
+  }
+
+  const wellWildcard = {
+    source: '/well/:slug*',
+    destination: `${WELL_ORIGIN}/:slug*`,
+    permanent: false,
+  }
+
+  const wellCallRoot = {
+    source: '/well-call',
+    destination: `${WELL_ORIGIN}/call`,
+    permanent: false,
+  }
+
+  const wellCallWildcard = {
+    source: '/well-call/:path*',
+    destination: `${WELL_ORIGIN}/call/:path*`,
+    permanent: false,
+  }
+
+  const wellDialerRedirects = [
+    { source: '/askar', destination: `${WELL_ORIGIN}/askar`, permanent: false },
+  ]
+
+  const wellRedirects = (wellSlugs as string[]).map((slug) => ({
+    source: `/${slug}`,
+    destination: `${WELL_ORIGIN}/${slug}`,
+    permanent: false,
+  }))
+
+  const wellSubpathRedirects = (wellSlugs as string[]).map((slug) => ({
+    source: `/${slug}/:subpath*`,
+    destination: `${WELL_ORIGIN}/${slug}/:subpath*`,
+    permanent: false,
+  }))
+
   return [
     internetExplorerRedirect,
     rootFencing,
@@ -321,6 +366,13 @@ export const redirects: NextConfig['redirects'] = async () => {
     ...waterDialerRedirects,
     ...waterSubpathRedirects,
     ...waterRedirects,
+    wellRoot,
+    wellWildcard,
+    wellCallRoot,
+    wellCallWildcard,
+    ...wellDialerRedirects,
+    ...wellSubpathRedirects,
+    ...wellRedirects,
     ...mediatorRedirectsList,
     meahTellRedirect,
     meahRedirect,
