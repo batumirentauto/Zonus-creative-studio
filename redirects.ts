@@ -2,6 +2,7 @@ import type { NextConfig } from 'next'
 import septicSlugs from './src/septic-slugs.json'
 import fencingSlugs from './src/fencing-slugs.json'
 import treeSlugs from './src/tree-slugs.json'
+import mediatorSlugs182 from './src/mediator-slugs-182.json'
 import asphaltSlugs from './src/asphalt-slugs.json'
 import waterSlugs from './src/water-slugs.json'
 import wellSlugs from './src/well-slugs.json'
@@ -154,6 +155,17 @@ export const redirects: NextConfig['redirects'] = async () => {
     { source: "/javore", destination: "https://mediators-production.up.railway.app/javore/", permanent: false },
     { source: "/javore-ru", destination: "https://mediators-production.up.railway.app/javore/ru.html", permanent: false },
   ]
+
+  // 153 studio-photo mediators (EN at /slug, RU at /slug-ru) + showcase
+  const mediators182Redirects = (mediatorSlugs182 as string[]).flatMap((slug) => [
+    { source: `/${slug}`, destination: `https://mediators-production.up.railway.app/${slug}/`, permanent: false },
+    { source: `/${slug}-ru`, destination: `https://mediators-production.up.railway.app/${slug}/ru.html`, permanent: false },
+  ])
+  const showcaseRedirect = {
+    source: '/showcase',
+    destination: 'https://mediators-production.up.railway.app/showcase.html',
+    permanent: false,
+  }
 
   // Meah Rothman Tell, Esq. - Mediator Showcase
   const meahTellRedirect = {
@@ -374,6 +386,8 @@ export const redirects: NextConfig['redirects'] = async () => {
     ...wellSubpathRedirects,
     ...wellRedirects,
     ...mediatorRedirectsList,
+    ...mediators182Redirects,
+    showcaseRedirect,
     meahTellRedirect,
     meahRedirect,
     mediatorRedirect,
