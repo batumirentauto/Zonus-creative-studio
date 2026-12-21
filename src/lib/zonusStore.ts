@@ -35,6 +35,34 @@ async function getPool(): Promise<any> {
           note TEXT,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         );
+        CREATE TABLE IF NOT EXISTS zonus_dialer_calls (
+          phone_e164 TEXT PRIMARY KEY,
+          manager TEXT NOT NULL DEFAULT 'unassigned',
+          company TEXT NOT NULL DEFAULT '',
+          owner TEXT NOT NULL DEFAULT '',
+          phone TEXT NOT NULL DEFAULT '',
+          city TEXT NOT NULL DEFAULT '',
+          state TEXT NOT NULL DEFAULT '',
+          slug TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL,
+          note TEXT NOT NULL DEFAULT '',
+          outgoing_number TEXT NOT NULL DEFAULT '',
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS zonus_dialer_calls_manager_idx ON zonus_dialer_calls (manager);
+        CREATE TABLE IF NOT EXISTS zonus_dialer_call_events (
+          id BIGSERIAL PRIMARY KEY,
+          phone_e164 TEXT NOT NULL,
+          manager TEXT NOT NULL DEFAULT 'unassigned',
+          company TEXT NOT NULL DEFAULT '',
+          slug TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL,
+          note TEXT NOT NULL DEFAULT '',
+          outgoing_number TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS zonus_dialer_call_events_mgr_idx ON zonus_dialer_call_events (manager, created_at DESC);
       `)
       return pool
     })().catch((e) => {
@@ -93,4 +121,130 @@ export async function setOutreach(leadId: string, sent: boolean, note?: string |
      ON CONFLICT (lead_id) DO UPDATE SET sent = EXCLUDED.sent, note = COALESCE(EXCLUDED.note, zonus_outreach.note), updated_at = now()`,
     [leadId, sent, note ?? null],
   )
+}
+
+export type DialerCallRecord = {
+  phoneE164: string
+  manager: string
+  company?: string
+  owner?: string
+  phone?: string
+  city?: string
+  state?: string
+  slug?: string
+  status: string
+  note?: string
+  outgoingNumber?: string
+  updatedAt?: string
+}
+
+export async function upsertDialerCall(rec: DialerCallRecord, recordEvent = true) {
+  const pool = await getPool()
+  const updatedAt =
+    rec.updatedAt && !isNaN(Date.parse(rec.updatedAt)) ? rec.updatedAt : new Date().toISOString()
+  await pool.query(
+    `INSERT INTO zonus_dialer_calls
+       (phone_e164, manager, company, owner, phone, city, state, slug, status, note, outgoing_number, updated_at, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,now())
+     ON CONFLICT (phone_e164) DO UPDATE SET
+       manager = EXCLUDED.manager,
+       company = CASE WHEN EXCLUDED.company <> '' THEN EXCLUDED.company ELSE zonus_dialer_calls.company END,
+       owner = CASE WHEN EXCLUDED.owner <> '' THEN EXCLUDED.owner ELSE zonus_dialer_calls.owner END,
+       phone = CASE WHEN EXCLUDED.phone <> '' THEN EXCLUDED.phone ELSE zonus_dialer_calls.phone END,
+       city = CASE WHEN EXCLUDED.city <> '' THEN EXCLUDED.city ELSE zonus_dialer_calls.city END,
+       state = CASE WHEN EXCLUDED.state <> '' THEN EXCLUDED.state ELSE zonus_dialer_calls.state END,
+       slug = CASE WHEN EXCLUDED.slug <> '' THEN EXCLUDED.slug ELSE zonus_dialer_calls.slug END,
+       status = EXCLUDED.status,
+       note = EXCLUDED.note,
+       outgoing_number = CASE WHEN EXCLUDED.outgoing_number <> '' THEN EXCLUDED.outgoing_number ELSE zonus_dialer_calls.outgoing_number END,
+       updated_at = GREATEST(zonus_dialer_calls.updated_at, EXCLUDED.updated_at)`,
+    [
+      rec.phoneE164,
+      (rec.manager || 'unassigned').toLowerCase(),
+      rec.company || '',
+      rec.owner || '',
+      rec.phone || rec.phoneE164,
+      rec.city || '',
+      rec.state || '',
+      rec.slug || '',
+      rec.status,
+      rec.note || '',
+      rec.outgoingNumber || '',
+      updatedAt,
+    ],
+  )
+  if (recordEvent) {
+    await pool.query(
+      `INSERT INTO zonus_dialer_call_events
+         (phone_e164, manager, company, slug, status, note, outgoing_number, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,now())`,
+      [
+        rec.phoneE164,
+        (rec.manager || 'unassigned').toLowerCase(),
+        rec.company || '',
+        rec.slug || '',
+        rec.status,
+        rec.note || '',
+        rec.outgoingNumber || '',
+      ],
+    )
+  }
+}
+
+export async function listDialerCalls(manager?: string) {
+  const pool = await getPool()
+  const r = manager
+    ? await pool.query(
+        `SELECT phone_e164, manager, company, owner, phone, city, state, slug, status, note, outgoing_number, updated_at
+         FROM zonus_dialer_calls WHERE lower(manager) = lower($1) ORDER BY updated_at DESC`,
+        [manager],
+      )
+    : await pool.query(
+        `SELECT phone_e164, manager, company, owner, phone, city, state, slug, status, note, outgoing_number, updated_at
+         FROM zonus_dialer_calls ORDER BY updated_at DESC`,
+      )
+  const out: Record<string, DialerCallRecord> = {}
+  for (const row of r.rows) {
+    out[row.phone_e164] = {
+      phoneE164: row.phone_e164,
+      manager: row.manager,
+      company: row.company,
+      owner: row.owner,
+      phone: row.phone,
+      city: row.city,
+      state: row.state,
+      slug: row.slug,
+      status: row.status,
+      note: row.note,
+      outgoingNumber: row.outgoing_number,
+      updatedAt: new Date(row.updated_at).toISOString(),
+    }
+  }
+  return out
+}
+
+export async function listDialerCallEvents(manager?: string, limit = 1000) {
+  const pool = await getPool()
+  const r = manager
+    ? await pool.query(
+        `SELECT id, phone_e164, manager, company, slug, status, note, outgoing_number, created_at
+         FROM zonus_dialer_call_events WHERE lower(manager) = lower($1) ORDER BY created_at DESC LIMIT $2`,
+        [manager, limit],
+      )
+    : await pool.query(
+        `SELECT id, phone_e164, manager, company, slug, status, note, outgoing_number, created_at
+         FROM zonus_dialer_call_events ORDER BY created_at DESC LIMIT $1`,
+        [limit],
+      )
+  return r.rows.map((x: any) => ({
+    id: String(x.id),
+    phoneE164: x.phone_e164,
+    manager: x.manager,
+    company: x.company,
+    slug: x.slug,
+    status: x.status,
+    note: x.note,
+    outgoingNumber: x.outgoing_number,
+    createdAt: new Date(x.created_at).toISOString(),
+  }))
 }
