@@ -6,6 +6,7 @@ import mediatorSlugs182 from './src/mediator-slugs-182.json'
 import asphaltSlugs from './src/asphalt-slugs.json'
 import waterSlugs from './src/water-slugs.json'
 import wellSlugs from './src/well-slugs.json'
+import umar100Slugs from './src/umar-100-slugs.json'
 
 export const redirects: NextConfig['redirects'] = async () => {
   const internetExplorerRedirect = {
@@ -242,7 +243,6 @@ export const redirects: NextConfig['redirects'] = async () => {
   }
 
   const asphaltDialerRedirects = [
-    { source: '/umar', destination: `${ASPHALT_ORIGIN}/umar`, permanent: false },
     { source: '/daria', destination: `${ASPHALT_ORIGIN}/daria`, permanent: false },
     { source: '/anna', destination: `${ASPHALT_ORIGIN}/daria`, permanent: false },
     { source: '/ruslan', destination: `${ASPHALT_ORIGIN}/ruslan`, permanent: false },
@@ -291,7 +291,20 @@ export const redirects: NextConfig['redirects'] = async () => {
 
   const waterDialerRedirects = [
     { source: '/pavel', destination: `${WATER_ORIGIN}/pavel`, permanent: false },
+    { source: '/umar', destination: `${WATER_ORIGIN}/umar`, permanent: false },
   ]
+
+  const umar100Redirects = (umar100Slugs as string[]).map((slug) => ({
+    source: `/${slug}`,
+    destination: `${WATER_ORIGIN}/${slug}`,
+    permanent: false,
+  }))
+
+  const umar100SubpathRedirects = (umar100Slugs as string[]).map((slug) => ({
+    source: `/${slug}/:subpath*`,
+    destination: `${WATER_ORIGIN}/${slug}/:subpath*`,
+    permanent: false,
+  }))
 
   const waterRedirects = (waterSlugs as string[]).map((slug) => ({
     source: `/${slug}`,
@@ -376,6 +389,8 @@ export const redirects: NextConfig['redirects'] = async () => {
     waterCallRoot,
     waterCallWildcard,
     ...waterDialerRedirects,
+    ...umar100SubpathRedirects,
+    ...umar100Redirects,
     ...waterSubpathRedirects,
     ...waterRedirects,
     wellRoot,
