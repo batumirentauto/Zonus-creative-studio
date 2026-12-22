@@ -292,6 +292,7 @@ export const redirects: NextConfig['redirects'] = async () => {
   const waterDialerRedirects = [
     { source: '/pavel', destination: `${WATER_ORIGIN}/pavel`, permanent: false },
     { source: '/umar', destination: `${WATER_ORIGIN}/umar`, permanent: false },
+    { source: '/andrey', destination: `${WATER_ORIGIN}/andrey`, permanent: false },
   ]
 
   const umar100Redirects = (umar100Slugs as string[]).map((slug) => ({
