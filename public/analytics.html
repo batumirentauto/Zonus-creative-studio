@@ -3,433 +3,555 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zonus Studio — Live Mediator Outreach Analytics (US Only)</title>
+<title>Zonus Studio — Аналитика рассылок и US-переходов (3 дня)</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  body { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
+  body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
   .font-mono { font-family: 'JetBrains Mono', monospace; }
+  .day-card { cursor: pointer; transition: all .18s ease; }
+  .day-card:hover { border-color: #38bdf8; transform: translateY(-1px); }
+  .day-card.active {
+    border-color: #38bdf8;
+    background: linear-gradient(145deg, rgba(14,165,233,0.14), rgba(15,23,42,0.96));
+    box-shadow: 0 0 0 1px rgba(56,189,248,0.45), 0 12px 30px -10px rgba(2,132,199,0.35);
+  }
+  .pill-btn.active {
+    background: #0284c7;
+    color: #fff;
+    border-color: #38bdf8;
+    font-weight: 700;
+  }
 </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8 antialiased">
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-7 antialiased">
 <div class="max-w-7xl mx-auto">
 
   <!-- HEADER -->
-  <header class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-8 shadow-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+  <header class="bg-slate-900 border border-slate-800 rounded-2xl p-5 md:p-6 mb-6 shadow-2xl flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
     <div>
-      <div class="flex items-center gap-3 mb-1">
-        <span class="inline-block w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
-        <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-white">LIVE АНАЛИТИКА ПЕРЕХОДОВ МЕДИАТОРОВ</h1>
-        <span class="text-xs bg-blue-950 text-blue-300 border border-blue-800 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">US Only Filter Active</span>
+      <div class="flex items-center gap-2.5 flex-wrap mb-1.5">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <h1 class="text-lg md:text-2xl font-extrabold tracking-tight text-white">АНАЛИТИКА РАССЫЛОК И ПЕРЕХОДОВ (3 ДНЯ)</h1>
+        <span class="text-[11px] bg-emerald-950/90 text-emerald-300 border border-emerald-700/70 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">🇺🇸 Только США</span>
+        <span class="text-[11px] bg-rose-950/80 text-rose-300 border border-rose-800/70 px-2.5 py-0.5 rounded-full font-semibold">🇬🇪 Грузия исключена</span>
       </div>
       <p class="text-slate-400 text-xs md:text-sm">
-        🛡️ Заходы из <strong>Грузии, Европы и СНГ отфильтрованы и не учитываются</strong>. Фиксируются только реальные переходы из США.
+        Сводка за <strong>сегодня, вчера и позавчера</strong> (время Тбилиси UTC+4). Сервер <code>/api/track</code> отбрасывает любые заходы не из США (включая Грузию) ещё до записи в Postgres.
       </p>
     </div>
-    <div class="flex items-center gap-3">
-      <button onclick="fetchVisits()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-blue-600/30">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-        Обновить сейчас
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <a href="https://zonus.co/showcase" target="_blank" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-semibold transition">
+        🏛 Витрина 74 ↗
+      </a>
+      <a href="https://zonus.co/outreach-23" target="_blank" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-semibold transition">
+        ✉️ CRM рассылки 23 ↗
+      </a>
+      <button onclick="refreshAll()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-sky-900/40">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+        Обновить
       </button>
-      <span id="refreshTimer" class="text-xs text-slate-500 font-mono">Авто: 15с</span>
+      <span id="refreshStatus" class="text-[11px] text-slate-500 font-mono">Авто: 15с</span>
     </div>
   </header>
 
-  <!-- METRICS CARDS -->
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-      <div class="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">🇺🇸 Всего переходов из США</div>
-      <div id="metricTotalVisits" class="text-3xl font-black text-white font-mono">0</div>
-    </div>
-    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-      <div class="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">🎯 Открыли страницу (Уникальные)</div>
-      <div id="metricUniqueMediators" class="text-3xl font-black text-emerald-400 font-mono">0 / 25</div>
-    </div>
-    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-      <div class="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">📈 Конверсия в открытие</div>
-      <div id="metricConversionRate" class="text-3xl font-black text-blue-400 font-mono">0.0%</div>
-    </div>
-    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-      <div class="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">📱 Устройства посетителей</div>
-      <div id="metricDevices" class="text-xs text-slate-300 font-mono mt-2">Mobile: 0 · Desktop: 0</div>
-    </div>
-  </div>
-
-  <!-- MEDIATOR CARDS GRID -->
-  <div class="flex justify-between items-center mb-4">
-    <h2 class="text-base font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-      <span id="mediatorGridTitle">📋 Статус по всем 25 медиаторам</span>
-    </h2>
-    <div class="text-xs text-slate-400 font-mono">
-      Вчерашняя отправка + активная база
-    </div>
-  </div>
-  
-  <div id="mediatorsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+  <!-- 3-DAY COMPARISON CARDS (TODAY / YESTERDAY / DAY BEFORE YESTERDAY) -->
+  <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" id="threeDayCards">
     <!-- Populated by JS -->
-  </div>
+  </section>
 
-  <!-- LIVE EVENT LOG TABLE -->
-  <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl mb-12">
-    <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/90">
-      <h3 class="text-sm font-bold text-white uppercase tracking-wider">🔴 Живая лента переходов (US Visits Stream)</h3>
-      <span id="eventCountBadge" class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-mono">0 событий</span>
+  <!-- PERIOD FILTER BAR + SUMMARY METRICS -->
+  <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 mb-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <span class="text-xs text-slate-400 font-semibold mr-1">Период:</span>
+      <button onclick="setPeriod('3d')" id="pill-3d" class="pill-btn active px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-200 transition">Все 3 дня</button>
+      <button onclick="setPeriod('today')" id="pill-today" class="pill-btn px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 transition">Сегодня</button>
+      <button onclick="setPeriod('yesterday')" id="pill-yesterday" class="pill-btn px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 transition">Вчера</button>
+      <button onclick="setPeriod('daybefore')" id="pill-daybefore" class="pill-btn px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 transition">Позавчера</button>
+      <button onclick="setPeriod('all')" id="pill-all" class="pill-btn px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 transition">За всё время</button>
+    </div>
+
+    <div class="flex items-center gap-4 flex-wrap text-xs font-mono">
+      <div><span class="text-slate-400">Отправлено:</span> <strong id="sumSent" class="text-white">0</strong></div>
+      <div><span class="text-slate-400">US-переходов:</span> <strong id="sumVisits" class="text-sky-400">0</strong></div>
+      <div><span class="text-slate-400">Уник. открытий:</span> <strong id="sumUnique" class="text-emerald-400">0</strong></div>
+      <div><span class="text-slate-400">Конверсия:</span> <strong id="sumConv" class="text-amber-400">0.0%</strong></div>
+      <div><span class="text-slate-400">Bounce / мёртвые:</span> <strong id="sumBounce" class="text-rose-400">0</strong></div>
+    </div>
+  </section>
+
+  <!-- OPENED BY MEDIATORS (US CLICKS GROUPED BY MEDIATOR) -->
+  <section class="mb-7">
+    <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+      <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+        🎯 Кто открыл ссылку (только США)
+        <span id="openedCountBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/70">0</span>
+      </h2>
+      <span id="activePeriodLabel" class="text-xs font-mono text-slate-400">...</span>
+    </div>
+    <div id="openedGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </section>
+
+  <!-- LIVE US VISITS STREAM TABLE -->
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl mb-7">
+    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap bg-slate-900/95">
+      <h3 class="text-sm font-bold text-white uppercase tracking-wider">🔴 Лента переходов из США (US Visits Log)</h3>
+      <span id="eventCountBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded font-mono">0 событий</span>
     </div>
     <div class="overflow-x-auto">
       <table class="w-full text-left text-xs">
-        <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
           <tr>
-            <th class="py-3 px-4">Время (EST / Локальное)</th>
-            <th class="py-3 px-4">Медиатор / Ссылка</th>
-            <th class="py-3 px-4">Локация в США</th>
-            <th class="py-3 px-4">IP-адрес</th>
+            <th class="py-3 px-4">Дата и время (Тбилиси / США ET)</th>
+            <th class="py-3 px-4">Медиатор и ссылка</th>
+            <th class="py-3 px-4">Локация (США)</th>
+            <th class="py-3 px-4">IP</th>
             <th class="py-3 px-4">Устройство</th>
           </tr>
         </thead>
-        <tbody id="eventsTableBody" class="divide-y divide-slate-800/60 text-slate-300 font-mono">
-          <tr>
-            <td colspan="5" class="py-8 text-center text-slate-500">
-              Пока нет переходов из США. Как только медиатор кликнет по ссылке — событие появится здесь мгновенно!
-            </td>
-          </tr>
-        </tbody>
+        <tbody id="eventsTableBody" class="divide-y divide-slate-800/60 text-slate-300 font-mono"></tbody>
       </table>
     </div>
-  </div>
+  </section>
+
+  <!-- OUTREACH STATUS BY PERIOD -->
+  <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl mb-10">
+    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3 flex-wrap bg-slate-900/95">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h3 class="text-sm font-bold text-white uppercase tracking-wider">✉️ Рассылки за период</h3>
+        <span id="outreachCountBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded font-mono">0</span>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="setOutreachFilter('all')" id="of-all" class="pill-btn active px-2.5 py-1 rounded-md border border-slate-700 text-[11px] text-slate-200">Все</button>
+        <button onclick="setOutreachFilter('opened')" id="of-opened" class="pill-btn px-2.5 py-1 rounded-md border border-slate-700 text-[11px] text-slate-300">Открыли</button>
+        <button onclick="setOutreachFilter('unopened')" id="of-unopened" class="pill-btn px-2.5 py-1 rounded-md border border-slate-700 text-[11px] text-slate-300">Не открыли</button>
+        <button onclick="setOutreachFilter('bounce')" id="of-bounce" class="pill-btn px-2.5 py-1 rounded-md border border-slate-700 text-[11px] text-slate-300">Bounce / мёртвые</button>
+        <input id="searchInput" type="text" oninput="renderAll()" placeholder="Поиск по имени, email, slug..." class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500 w-48">
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+          <tr>
+            <th class="py-3 px-4">Дата рассылки</th>
+            <th class="py-3 px-4">Медиатор</th>
+            <th class="py-3 px-4">Email</th>
+            <th class="py-3 px-4">Статус рассылки</th>
+            <th class="py-3 px-4">US-визиты</th>
+            <th class="py-3 px-4">Ссылки</th>
+          </tr>
+        </thead>
+        <tbody id="outreachTableBody" class="divide-y divide-slate-800/60 text-slate-300"></tbody>
+      </table>
+    </div>
+  </section>
 
 </div>
 
 <script>
-const MEDIATORS = [
-  {
-    "id": "MED-064",
-    "name": "Hon. James M. Barton II",
-    "slug": "barton",
-    "state": "FL",
-    "city": "Tampa",
-    "email": "jbarton71@verizon.net"
-  },
-  {
-    "id": "MED-060",
-    "name": "Hon. Guy W. Spicola",
-    "slug": "spicola",
-    "state": "FL",
-    "city": "Tampa",
-    "email": "gspicola@tampabay.rr.com"
-  },
-  {
-    "id": "MED-087",
-    "name": "Tom Collins, Esq.",
-    "slug": "collins",
-    "state": "TX",
-    "city": "Horseshoe Bay",
-    "email": "tomcollinsadr@gmail.com"
-  },
-  {
-    "id": "MED-089",
-    "name": "Hon. Frank Griffin",
-    "slug": "griffin",
-    "state": "TX",
-    "city": "Brownwood",
-    "email": "frankegriffin@hotmail.com"
-  },
-  {
-    "id": "MED-019",
-    "name": "Bruce Canter, Esq.",
-    "slug": "canter",
-    "state": "CA",
-    "city": "Aliso Viejo",
-    "email": "bcanter.strategy@gmail.com"
-  },
-  {
-    "id": "MED-028",
-    "name": "Eben L. Kurtzman, Esq.",
-    "slug": "kurtzman",
-    "state": "CA",
-    "city": "San Jose",
-    "email": "brocc@juno.com"
-  },
-  {
-    "id": "MED-047",
-    "name": "D. Lawrence Rayburn, Esq.",
-    "slug": "rayburn",
-    "state": "FL",
-    "city": "Tampa",
-    "email": "larryrayburn75@gmail.com"
-  },
-  {
-    "id": "MED-054",
-    "name": "Hon. Jeff Kottkamp",
-    "slug": "kottkamp",
-    "state": "FL",
-    "city": "Fort Myers",
-    "email": "jeffkottkamp@gmail.com"
-  },
-  {
-    "id": "MED-057",
-    "name": "Hon. Melvia B. Green (Ret.)",
-    "slug": "green",
-    "state": "FL",
-    "city": "Tampa / Miami",
-    "email": "melviabgreen@gmail.com"
-  },
-  {
-    "id": "MED-065",
-    "name": "Jon Curtiss Kieffer, Esq.",
-    "slug": "kieffer",
-    "state": "FL",
-    "city": "St. Petersburg",
-    "email": "jkieffer@kieffermadrid.com"
-  },
-  {
-    "id": "MED-066",
-    "name": "Leslie Reicin Stein, Esq.",
-    "slug": "stein",
-    "state": "FL",
-    "city": "Tampa",
-    "email": "leslie.stein2@verizon.net"
-  },
-  {
-    "id": "MED-074",
-    "name": "Cheryl L. McMullan, Esq.",
-    "slug": "mcmullan",
-    "state": "TX",
-    "city": "San Antonio",
-    "email": "cheryl@mcmullanlaw.com"
-  },
-  {
-    "id": "MED-081",
-    "name": "Linda W. Gibson, Esq.",
-    "slug": "gibson",
-    "state": "TX",
-    "city": "Temple",
-    "email": "lindawgibson@gmail.com"
-  },
-  {
-    "id": "MED-084",
-    "name": "Hon. Renee M. Rusch (Ret. ALJ)",
-    "slug": "rusch",
-    "state": "TX",
-    "city": "Austin",
-    "email": "reneerusch@gmail.com"
-  },
-  {
-    "id": "MED-086",
-    "name": "Sarah C. Sarahan, Esq.",
-    "slug": "sarahan",
-    "state": "TX",
-    "city": "Austin",
-    "email": "sarahcsarahan@gmail.com"
-  },
-  {
-    "id": "MED-090",
-    "name": "Hon. Jack W. Raines",
-    "slug": "raines",
-    "state": "TX",
-    "city": "Fort Worth",
-    "email": "jackraines@rainesadr.com"
-  },
-  {
-    "id": "MED-093",
-    "name": "Thomas A. Cipolla, Esq.",
-    "slug": "cipolla",
-    "state": "TX",
-    "city": "Austin",
-    "email": "tom@cipolla-adr.com"
-  },
-  {
-    "id": "MED-095",
-    "name": "Mitchell F. Boomer, Esq.",
-    "slug": "boomer",
-    "state": "TX",
-    "city": "Georgetown",
-    "email": "mitchboomer@gmail.com"
-  },
-  {
-    "id": "MED-096",
-    "name": "James M. (\"Jim\") Lober, Esq.",
-    "slug": "lober",
-    "state": "TX",
-    "city": "Houston",
-    "email": "jlober@loberlaw.com"
-  },
-  {
-    "id": "MED-097",
-    "name": "Gary W. Javore, Esq.",
-    "slug": "javore",
-    "state": "TX",
-    "city": "San Antonio",
-    "email": "gjavore@javedr.com"
-  },
-  {
-    "id": "MED-000",
-    "name": "Meah Rothman Tell, Esq.",
-    "slug": "tell",
-    "state": "FL",
-    "city": "Tamarac",
-    "email": "meahtell@gmail.com"
-  },
-  {
-    "id": "MED-014",
-    "name": "David C. Weinberg, Esq.",
-    "slug": "weinberg",
-    "state": "CA",
-    "city": "Palo Alto",
-    "email": "wzmlaw@comcast.net"
-  },
-  {
-    "id": "MED-046",
-    "name": "Hon. J. Crockett Farnell (Ret.)",
-    "slug": "farnell",
-    "state": "FL",
-    "city": "Clearwater",
-    "email": "crockett.farnell@gmail.com"
-  },
-  {
-    "id": "MED-075",
-    "name": "Donald K. Eckhardt, Esq.",
-    "slug": "eckhardt",
-    "state": "TX",
-    "city": "Houston",
-    "email": "donaldk@aol.com"
-  },
-  {
-    "id": "MED-077",
-    "name": "James M. ('Jay') Patterson",
-    "slug": "patterson",
-    "state": "TX",
-    "city": "Dallas",
-    "email": "jayjanp@earthlink.net"
-  }
-];
+const DIRECTORY = [{"id": "B23-2839", "slug": "travieso", "name": "Arthur J. Travieso", "city": "Aliso Viejo", "state": "CA", "email": "ajtravieso@hotmail.com", "batch": "Batch 23"}, {"id": "B23-1654", "slug": "townsend", "name": "Jack L Townsend", "city": "Temple Terrace", "state": "FL", "email": "jack@jacktownsend.com", "batch": "Batch 23"}, {"id": "B23-2417", "slug": "dermer", "name": "Robin Dermer", "city": "Boca Raton", "state": "FL", "email": "robindermer@gmail.com", "batch": "Batch 23"}, {"id": "B23-2433", "slug": "heller", "name": "Samuel L. Heller", "city": "Ft. Lauderdale", "state": "FL", "email": "samlheller@comcast.net", "batch": "Batch 23"}, {"id": "B23-2216", "slug": "chastain", "name": "Michael A. Chastain", "city": "North Georgia", "state": "GA", "email": "crossroadsfamilymediation@gmail.com", "batch": "Batch 23"}, {"id": "B23-2138", "slug": "jacksonheim", "name": "Jeanne Jackson-Heim", "city": "Garden City", "state": "ID", "email": "jackson-heim@hotmail.com", "batch": "Batch 23"}, {"id": "B23-2139", "slug": "mcfarland", "name": "Rachel McFarland", "city": "", "state": "ID", "email": "rachel@themediationadvantage.com", "batch": "Batch 23"}, {"id": "B23-2129", "slug": "fukshansky", "name": "Roman Fukshansky", "city": "Boise", "state": "ID", "email": "info@mediation360.com", "batch": "Batch 23"}, {"id": "B23-2140", "slug": "petty", "name": "Terry W Petty", "city": "Desmet", "state": "ID", "email": "terrywpetty@gmail.com", "batch": "Batch 23"}, {"id": "B23-2007", "slug": "manasewich", "name": "Harry Manasewich", "city": "Arlington", "state": "MA", "email": "hfactordr@aol.com", "batch": "Batch 23"}, {"id": "B23-2017", "slug": "beck", "name": "Lauren J. Beck", "city": "", "state": "MA", "email": "laurenjbeck@outlook.com", "batch": "Batch 23"}, {"id": "B23-2022", "slug": "carbone", "name": "Lydia Carbone", "city": "Somerville", "state": "MA", "email": "carbonelydia@gmail.com", "batch": "Batch 23"}, {"id": "B23-1990", "slug": "senes", "name": "Renee W. Senes", "city": "Concord", "state": "MA", "email": "rsenes@gmail.com", "batch": "Batch 23"}, {"id": "B23-2025", "slug": "weil", "name": "Steven D. Weil", "city": "Franklin", "state": "MA", "email": "sdw@dcdclaw.com", "batch": "Batch 23"}, {"id": "B23-2021", "slug": "siefer", "name": "Trish Siefer", "city": "Concord", "state": "MA", "email": "trish@sieferlaw.com", "batch": "Batch 23"}, {"id": "B23-2615", "slug": "beane", "name": "Leona Beane", "city": "New York", "state": "NY", "email": "lbeanelaw@gmail.com", "batch": "Batch 23"}, {"id": "B23-1834", "slug": "szuter", "name": "Gregory Szuter", "city": "Whistleblower Cleveland", "state": "OH", "email": "gpszuter@gmail.com", "batch": "Batch 23"}, {"id": "B23-1604", "slug": "foland", "name": "Brooks R. Foland", "city": "Philadelphia", "state": "PA", "email": "brooksfolandadr@gmail.com", "batch": "Batch 23"}, {"id": "B23-2221", "slug": "aguilar", "name": "Angelique Aguilar", "city": "", "state": "TX", "email": "aaguilar@silrparalegalfirm.co", "batch": "Batch 23"}, {"id": "B23-2214", "slug": "virgil", "name": "D'Andrea Virgil", "city": "", "state": "TX", "email": "dandreavirgil@edifeye.net", "batch": "Batch 23"}, {"id": "B23-2208", "slug": "mays", "name": "Shannon Mays", "city": "", "state": "TX", "email": "shannon@maysmediation.com", "batch": "Batch 23"}, {"id": "B23-2232", "slug": "alvarez", "name": "Vanessa Alvarez", "city": "", "state": "TX", "email": "peacemakermediationsllc@gmail.com", "batch": "Batch 23"}, {"id": "B23-2896", "slug": "torosian", "name": "Herman Torosian", "city": "Madison", "state": "WI", "email": "toroh@charter.net", "batch": "Batch 23"}, {"id": "US-MED-001", "slug": "ratliff", "name": "Bill Ratliff", "city": "Birmingham", "state": "AL", "email": "wratliff@wallacejordan.com", "batch": "База 182"}, {"id": "US-MED-004", "slug": "tilley", "name": "Jim Tilley", "city": "Little Rock", "state": "AR", "email": "jim.tilley@wdt-law.com", "batch": "База 182"}, {"id": "US-MED-006", "slug": "slack", "name": "K. Thomas Slack", "city": "Phoenix", "state": "AZ", "email": "tslack@bmsslaw.com", "batch": "База 182"}, {"id": "US-MED-007", "slug": "lassiter", "name": "Mark Lassiter", "city": "Tempe", "state": "AZ", "email": "mlassiter@lassiterlawfirm.com", "batch": "База 182"}, {"id": "US-MED-008", "slug": "schuyler", "name": "Caroline Schuyler", "city": "Palo Alto / San Mateo", "state": "CA", "email": "caroline@cmschulyer.com", "batch": "База 182"}, {"id": "US-MED-010", "slug": "camarena", "name": "Ignascio Camarena", "city": "San Jose", "state": "CA", "email": "igc@camarenalawoffice.com", "batch": "База 182"}, {"id": "US-MED-011", "slug": "hare", "name": "Jeffrey Hare", "city": "San Jose", "state": "CA", "email": "jeff@jeffreyhare.com", "batch": "База 182"}, {"id": "US-MED-012", "slug": "nguyen", "name": "Jimmy Nguyen", "city": "San Jose", "state": "CA", "email": "law.jimmy.nguyen@gmail.com", "batch": "База 182"}, {"id": "US-MED-013", "slug": "gallo", "name": "Katherine Gallo", "city": "Foster City", "state": "CA", "email": "klgallo@discoveryreferee.com", "batch": "База 182"}, {"id": "US-MED-014", "slug": "lan-nguyen", "name": "Lan Nguyen", "city": "Irvine / Orange County", "state": "CA", "email": "lpn@esqconsulting.com", "batch": "База 182"}, {"id": "US-MED-015", "slug": "ludwig", "name": "Michael Ludwig", "city": "Rolling Hills Estates", "state": "CA", "email": "mediatormike@mikeludwig.com", "batch": "База 182"}, {"id": "US-MED-016", "slug": "tidalgo", "name": "Michelle Tidalgo", "city": "San Jose", "state": "CA", "email": "mtidalgo@mfmlaw.com", "batch": "База 182"}, {"id": "US-MED-017", "slug": "narayan", "name": "Sadhana Narayan", "city": "San Jose", "state": "CA", "email": "narayanlaw@narayanlaw.com", "batch": "База 182"}, {"id": "US-MED-018", "slug": "william-conklin", "name": "William Conklin", "city": "Palo Alto / San Mateo", "state": "CA", "email": "wrcatty@pacbell.net", "batch": "База 182"}, {"id": "US-MED-019", "slug": "ramming", "name": "Brad Ramming", "city": "Littleton", "state": "CO", "email": "bramming@sweetbaumsands.com", "batch": "База 182"}, {"id": "US-MED-020", "slug": "wiechmann", "name": "Eric Wiechmann", "city": "New Canaan", "state": "CT", "email": "ericww@wiechmannadr.com", "batch": "База 182"}, {"id": "US-MED-021", "slug": "martin", "name": "Joshua Martin", "city": "Wilmington", "state": "DE", "email": "jmartin@potteranderson.com", "batch": "База 182"}, {"id": "US-MED-022", "slug": "peters", "name": "Brandon S Peters", "city": "Orlando / Space Coast", "state": "FL", "email": "bpeters@immediateresolution.com", "batch": "База 182"}, {"id": "US-MED-023", "slug": "calcagno", "name": "Dennis Calcagno", "city": "Naples", "state": "FL", "email": "dcalcagno@northeastmediation.com", "batch": "База 182"}, {"id": "US-MED-024", "slug": "morgenstern", "name": "Dennis M Morgenstern", "city": "Tampa", "state": "FL", "email": "denny.morgenstern1@gmail.com", "batch": "База 182"}, {"id": "US-MED-025", "slug": "nicholson", "name": "Gary Nicholson", "city": "Tampa", "state": "FL", "email": "gary@gnicholsonlaw.com", "batch": "База 182"}, {"id": "US-MED-026", "slug": "shannon", "name": "Jacquelyn M Shannon", "city": "St. Petersburg / Clearwater", "state": "FL", "email": "attorneyjshannon@aol.com", "batch": "База 182"}, {"id": "US-MED-027", "slug": "saidenstat", "name": "Jeffrey Saidenstat", "city": "Fort Lauderdale", "state": "FL", "email": "jeff@mediationservicespa.com", "batch": "База 182"}, {"id": "US-MED-028", "slug": "evansputney", "name": "Karen Evans-Putney", "city": "Aventura", "state": "FL", "email": "karenevans@utigationresolution.com", "batch": "База 182"}, {"id": "US-MED-029", "slug": "davisson", "name": "Kristi N Davisson", "city": "Tampa", "state": "FL", "email": "kdavisson@kndlawfirm.com", "batch": "База 182"}, {"id": "US-MED-030", "slug": "railey", "name": "Lilburn R Railey", "city": "Orlando", "state": "FL", "email": "lrailey@raileyharding.com", "batch": "База 182"}, {"id": "US-MED-031", "slug": "mena", "name": "Luis A Mena", "city": "Miami", "state": "FL", "email": "lmena@menamediation.com", "batch": "База 182"}, {"id": "US-MED-032", "slug": "schofield", "name": "Michael Schofield", "city": "Pensacola", "state": "FL", "email": "ormschofield@cphlaw.com", "batch": "База 182"}, {"id": "US-MED-033", "slug": "siboni", "name": "Michael Siboni", "city": "Ocala", "state": "FL", "email": "msiboni@sbtrial.com", "batch": "База 182"}, {"id": "US-MED-034", "slug": "streetman", "name": "Morgan Wood Streetman", "city": "Tampa", "state": "FL", "email": "morgan@streetmanlaw.com", "batch": "База 182"}, {"id": "US-MED-038", "slug": "romaguera", "name": "Raul Romaguera", "city": "West Palm Beach", "state": "FL", "email": "rromaguera@romagueralaw.com", "batch": "База 182"}, {"id": "US-MED-039", "slug": "dalan", "name": "Rick Dalan", "city": "St. Petersburg / Clearwater", "state": "FL", "email": "rdalan@dalan-katz.com", "batch": "База 182"}, {"id": "US-MED-040", "slug": "lancaster", "name": "Robert J Lancaster", "city": "St. Petersburg / Clearwater", "state": "FL", "email": "robertjlancaster@gmail.com", "batch": "База 182"}, {"id": "US-MED-041", "slug": "persante", "name": "Robert Persante", "city": "St. Petersburg / Clearwater", "state": "FL", "email": "firm@persantelaw.com", "batch": "База 182"}, {"id": "US-MED-043", "slug": "machnik", "name": "Scott W Machnik", "city": "Tampa", "state": "FL", "email": "scott@marlowemcnabb.com", "batch": "База 182"}, {"id": "US-MED-044", "slug": "lavy", "name": "Terrence Lavy", "city": "Fort Myers / Naples", "state": "FL", "email": "terry@snllegal.com", "batch": "База 182"}, {"id": "US-MED-045", "slug": "icard", "name": "Tom Icard", "city": "Sarasota", "state": "FL", "email": "ticard@icardmerrill.com", "batch": "База 182"}, {"id": "US-MED-046", "slug": "salam", "name": "Zeina N Salam", "city": "Jacksonville", "state": "FL", "email": "zsalam@zsalamlaw.com", "batch": "База 182"}, {"id": "US-MED-047", "slug": "augspurger", "name": "Steven Augspurger", "city": "Des Moines", "state": "IA", "email": "augspurger.steven@bradshawlaw.com", "batch": "База 182"}, {"id": "US-MED-057", "slug": "hansford", "name": "Jeffrey Hansford", "city": "New Albany", "state": "IN", "email": "jhansford@bsg-in.com", "batch": "База 182"}, {"id": "US-MED-058", "slug": "shewmaker", "name": "Terry Shewmaker", "city": "Elkhart", "state": "IN", "email": "tshewmakercms@gmail.com", "batch": "База 182"}, {"id": "US-MED-061", "slug": "duncan", "name": "Robert Duncan", "city": "Lexington", "state": "KY", "email": "rduncan@jacksonkelly.com", "batch": "База 182"}, {"id": "US-MED-062", "slug": "cullen", "name": "Catherine Cullen", "city": "Baltimore / Maryland", "state": "MD", "email": "lilliekatecp@aol.com", "batch": "База 182"}, {"id": "US-MED-064", "slug": "trueman", "name": "Jeff Trueman", "city": "Baltimore", "state": "MD", "email": "jt@jefftrueman.com", "batch": "База 182"}, {"id": "US-MED-065", "slug": "gilbride", "name": "William Gilbride", "city": "Troy", "state": "MI", "email": "wdgilbride@abbottnicholson.com", "batch": "База 182"}, {"id": "US-MED-066", "slug": "engelmeier", "name": "Sheila Engelmeier", "city": "Minneapolis", "state": "MN", "email": "sheilae@e-ulaw.com", "batch": "База 182"}, {"id": "US-MED-067", "slug": "hyde", "name": "Kent Hyde", "city": "Springfield", "state": "MO", "email": "kent@hydeloveoverby.com", "batch": "База 182"}, {"id": "US-MED-068", "slug": "walker", "name": "Mark Walker", "city": "St. Louis", "state": "MO", "email": "markwalker@markwalkermediation.com", "batch": "База 182"}, {"id": "US-MED-071", "slug": "bufkin", "name": "Gary Bufkin", "city": "Ridgeland", "state": "MS", "email": "tgb@carrollbufkin.com", "batch": "База 182"}, {"id": "US-MED-072", "slug": "bowden", "name": "Edwin Bowden", "city": "Winston-Salem", "state": "NC", "email": "ed@bowdengardner.com", "batch": "База 182"}, {"id": "US-MED-073", "slug": "brearley", "name": "Jennifer Brearley", "city": "Cary", "state": "NC", "email": "brearley@carolina.rr.com", "batch": "База 182"}, {"id": "US-MED-074", "slug": "williams", "name": "Tom Williams", "city": "Charlotte", "state": "NC", "email": "tom@carolinatortmediator.com", "batch": "База 182"}, {"id": "US-MED-075", "slug": "brandt", "name": "Jennifer Brandt", "city": "Watchung", "state": "NJ", "email": "417@gmail.com", "batch": "База 182"}, {"id": "US-MED-076", "slug": "michaelson", "name": "Peter Michaelson", "city": "Rumson", "state": "NJ", "email": "pete@plmadr.com", "batch": "База 182"}, {"id": "US-MED-077", "slug": "torres", "name": "Denise Torres", "city": "Albuquerque", "state": "NM", "email": "denise@denise-torres.com", "batch": "База 182"}, {"id": "US-MED-078", "slug": "lupo", "name": "Jennifer Lupo", "city": "New York", "state": "NY", "email": "jlupo@lupolaw.com", "batch": "База 182"}, {"id": "US-MED-079", "slug": "hutchinson", "name": "James Hutchinson", "city": "Portland", "state": "OR", "email": "jfharbitration@gmail.com", "batch": "База 182"}, {"id": "US-MED-080", "slug": "bearman", "name": "Edward Bearman", "city": "Memphis", "state": "TN", "email": "ebearman@jglawfirm.com", "batch": "База 182"}, {"id": "US-MED-081", "slug": "levan", "name": "Mark LeVan", "city": "Brentwood", "state": "TN", "email": "mlevan@lsplaw.net", "batch": "База 182"}, {"id": "US-MED-084", "slug": "speedlin", "name": "Phylis Speedlin", "city": "San Antonio", "state": "TX", "email": "speedlin@justicespeedlin.com", "batch": "База 182"}, {"id": "US-MED-085", "slug": "carrillo", "name": "Sonya R. Carrillo", "city": "Marble Falls", "state": "TX", "email": "sonya@carrillofamilylaw.com", "batch": "База 182"}, {"id": "US-MED-088", "slug": "carne", "name": "Danielle Carne", "city": "Madison", "state": "WI", "email": "danielle@carnedisputeresolution.com", "batch": "База 182"}, {"id": "US-MED-089", "slug": "stickland", "name": "Christopher Stickland", "city": "Phoenix", "state": "AZ", "email": "christopher@sorensenmediation.com", "batch": "База 182"}, {"id": "US-MED-090", "slug": "roberts", "name": "Edwin Roberts", "city": "Scottsdale", "state": "AZ", "email": "budroberts87@cox.net", "batch": "База 182"}, {"id": "US-MED-091", "slug": "zlaket", "name": "Thomas Zlaket", "city": "Tucson", "state": "AZ", "email": "tom@zlaketlaw.com", "batch": "База 182"}, {"id": "US-MED-092", "slug": "bonapart", "name": "Barri Bonapart", "city": "San Francisco", "state": "CA", "email": "bonapart@treelaw.com", "batch": "База 182"}, {"id": "US-MED-093", "slug": "curtis", "name": "Dana Curtis", "city": "San Francisco", "state": "CA", "email": "dlc@danacurtismediation.com", "batch": "База 182"}, {"id": "US-MED-094", "slug": "meadows", "name": "David Meadows", "city": "Oakland / East Bay", "state": "CA", "email": "djm@davidmeadows.com", "batch": "База 182"}, {"id": "US-MED-095", "slug": "smithers", "name": "Edward Smithers", "city": "San Jose", "state": "CA", "email": "ews@smitherslf.com", "batch": "База 182"}, {"id": "US-MED-096", "slug": "ochoa", "name": "Frank Ochoa", "city": "Santa Barbara", "state": "CA", "email": "frankochoa@destinationadr.com", "batch": "База 182"}, {"id": "US-MED-097", "slug": "dalesandro", "name": "Jil Dalesandro", "city": "San Jose", "state": "CA", "email": "law@comcast.net", "batch": "База 182"}, {"id": "US-MED-098", "slug": "paisin", "name": "Marc Paisin", "city": "Oakland / East Bay", "state": "CA", "email": "marc@paisinmediations.com", "batch": "База 182"}, {"id": "US-MED-100", "slug": "leb", "name": "Michael Leb", "city": "Pasadena", "state": "CA", "email": "michael@lebdr.com", "batch": "База 182"}, {"id": "US-MED-101", "slug": "kelly", "name": "Richard Kelly", "city": "Palo Alto / San Mateo", "state": "CA", "email": "rkelly@kellylitigationgroup.com", "batch": "База 182"}, {"id": "US-MED-102", "slug": "park", "name": "Stella K. Park", "city": "Irvine / Orange County", "state": "CA", "email": "spark@parkandzheng.com", "batch": "База 182"}, {"id": "US-MED-103", "slug": "reese", "name": "Thomas Reese", "city": "Palo Alto / San Mateo", "state": "CA", "email": "thosreese@aol.com", "batch": "База 182"}, {"id": "US-MED-104", "slug": "fassberg", "name": "Wendy Fassberg", "city": "Calabasas", "state": "CA", "email": "wfassberg@fassbergmediation.com", "batch": "База 182"}, {"id": "US-MED-105", "slug": "miller", "name": "Jim Miller", "city": "Denver", "state": "CO", "email": "jim@millerdisputresolution.com", "batch": "База 182"}, {"id": "US-MED-106", "slug": "tweedy", "name": "John Tweedy", "city": "Boulder", "state": "CO", "email": "john@tweedy-law.com", "batch": "База 182"}, {"id": "US-MED-107", "slug": "lizzairwin", "name": "Marianne Lizza-Irwin", "city": "Golden", "state": "CO", "email": "mlizza-irwin@foothillsmediation.com", "batch": "База 182"}, {"id": "US-MED-108", "slug": "bresnahan", "name": "Roger Bresnahan", "city": "Washington", "state": "DC", "email": "rbresnahan@fcbtxlaw.com", "batch": "База 182"}, {"id": "US-MED-109", "slug": "kourofsky", "name": "Amber Kourofsky", "city": "Tallahassee / Pensacola", "state": "FL", "email": "amber@aklaw.attorney", "batch": "База 182"}, {"id": "US-MED-110", "slug": "marshall", "name": "Andrew Marshall", "city": "Bradenton", "state": "FL", "email": "andrew@marshallmediations.com", "batch": "База 182"}, {"id": "US-MED-111", "slug": "dalton", "name": "Anne Dalton", "city": "Fort Myers", "state": "FL", "email": "adalton@daltonlegal.com", "batch": "База 182"}, {"id": "US-MED-112", "slug": "edwards", "name": "Berk Edwards", "city": "Fort Myers", "state": "FL", "email": "berk@berkedwardsmediation.com", "batch": "База 182"}, {"id": "US-MED-113", "slug": "bowles", "name": "Bill Bowles", "city": "St. Petersburg", "state": "FL", "email": "bill@baytobaymediation.com", "batch": "База 182"}, {"id": "US-MED-114", "slug": "reynolds", "name": "Bryan Reynolds", "city": "St. Petersburg", "state": "FL", "email": "bryan@reynoldsmediation.com", "batch": "База 182"}, {"id": "US-MED-115", "slug": "dennis", "name": "Craig Dennis", "city": "Tallahassee", "state": "FL", "email": "craig@dennisresolutions.com", "batch": "База 182"}, {"id": "US-MED-116", "slug": "hutchens", "name": "Curtis Hutchens", "city": "Green Cove Springs", "state": "FL", "email": "curtishutchens@chmediation.com", "batch": "База 182"}, {"id": "US-MED-117", "slug": "nicholas", "name": "James Nicholas", "city": "Kissimmee", "state": "FL", "email": "jim@nicholasmediation.com", "batch": "База 182"}, {"id": "US-MED-119", "slug": "doolittle", "name": "Kirsten Doolittle", "city": "Jacksonville", "state": "FL", "email": "kd@kdlawoffice.com", "batch": "База 182"}, {"id": "US-MED-120", "slug": "davis", "name": "Marcia Davis", "city": "High Springs", "state": "FL", "email": "marcia@mdavismediation.com", "batch": "База 182"}, {"id": "US-MED-121", "slug": "greenberg", "name": "Mark Greenberg", "city": "Boynton Beach", "state": "FL", "email": "mark@btmediation.com", "batch": "База 182"}, {"id": "US-MED-122", "slug": "russo", "name": "Megan Russo", "city": "Atlantic Beach", "state": "FL", "email": "megan@russoresolution.com", "batch": "База 182"}, {"id": "US-MED-123", "slug": "monique-greenberg", "name": "Monique L Greenberg", "city": "Miami", "state": "FL", "email": "monique@lglawmiami.com", "batch": "База 182"}, {"id": "US-MED-124", "slug": "klavon", "name": "Pamela Klavon", "city": "Jacksonville", "state": "FL", "email": "pam@klavonmediation.com", "batch": "База 182"}, {"id": "US-MED-125", "slug": "heiden", "name": "Richard T Heiden", "city": "St. Petersburg / Clearwater", "state": "FL", "email": "richardheiden@rthlaw.com", "batch": "База 182"}, {"id": "US-MED-126", "slug": "kobert", "name": "Roy Kobert", "city": "Orlando", "state": "FL", "email": "roy@kobertmediation.com", "batch": "База 182"}, {"id": "US-MED-127", "slug": "estroff", "name": "Sanford M Estroff", "city": "Lakeland / Winter Haven", "state": "FL", "email": "estrofflaw@aol.com", "batch": "База 182"}, {"id": "US-MED-128", "slug": "toner", "name": "Scott R Toner", "city": "Gainesville / Ocala", "state": "FL", "email": "schedule@naturecoastmediation.com", "batch": "База 182"}, {"id": "US-MED-129", "slug": "mortimer", "name": "Steve Mortimer", "city": "St. Petersburg / Inlet Beach", "state": "FL", "email": "smortimer@rahdertlaw.com", "batch": "База 182"}, {"id": "US-MED-130", "slug": "farbman", "name": "Steven Farbman", "city": "Plantation", "state": "FL", "email": "steve@farbmanlaw.com", "batch": "База 182"}, {"id": "US-MED-131", "slug": "schmidt", "name": "Terrance Schmidt", "city": "Jacksonville", "state": "FL", "email": "terry@tesmediation.com", "batch": "База 182"}, {"id": "US-MED-132", "slug": "gulden", "name": "Daniel Gulden", "city": "Atlanta", "state": "GA", "email": "gulden.adr@gmail.com", "batch": "База 182"}, {"id": "US-MED-133", "slug": "reid", "name": "George Reid", "city": "Atlanta", "state": "GA", "email": "greid@thereidfirm.com", "batch": "База 182"}, {"id": "US-MED-134", "slug": "bithell", "name": "Walter Bithell", "city": "Boise", "state": "ID", "email": "walter@bithelllaw.com", "batch": "База 182"}, {"id": "US-MED-136", "slug": "waugh", "name": "Bruce Waugh", "city": "Leawood", "state": "KS", "email": "bwaugh@bbwmediations.com", "batch": "База 182"}, {"id": "US-MED-138", "slug": "tongier", "name": "John Tongier", "city": "OVERLAND PARK", "state": "KS", "email": "jtongier@sbcglobal.net", "batch": "База 182"}, {"id": "US-MED-139", "slug": "willett", "name": "Barry Willett", "city": "Louisville", "state": "KY", "email": "retiredjudges@twc.com", "batch": "База 182"}, {"id": "US-MED-140", "slug": "massey", "name": "Donald Massey", "city": "New Orleans", "state": "LA", "email": "dmassey@smsdisputeresolution.com", "batch": "База 182"}, {"id": "US-MED-142", "slug": "worley", "name": "Sarah Worley", "city": "Boston", "state": "MA", "email": "sarah@worleyconflictresolution.com", "batch": "База 182"}, {"id": "US-MED-143", "slug": "dilley", "name": "Frederick Dilley", "city": "Grand Rapids", "state": "MI", "email": "fdilley@fosterswift.com", "batch": "База 182"}, {"id": "US-MED-144", "slug": "athens", "name": "Laura Athens", "city": "Farmington", "state": "MI", "email": "lathens@mi.rr.com", "batch": "База 182"}, {"id": "US-MED-145", "slug": "manis", "name": "Paula Manis", "city": "Lansing", "state": "MI", "email": "pkmanis@loomislaw.com", "batch": "База 182"}, {"id": "US-MED-146", "slug": "wright", "name": "Robert Wright", "city": "Grand Rapids", "state": "MI", "email": "bob@thepeacetalks.com", "batch": "База 182"}, {"id": "US-MED-147", "slug": "mealeylohmann", "name": "Linda Mealey-Lohmann", "city": "St. Paul", "state": "MN", "email": "linda@mlmediation.net", "batch": "База 182"}, {"id": "US-MED-148", "slug": "pilney", "name": "Mark Pilney", "city": "Lake Elmo", "state": "MN", "email": "m.pilney@redingpilney.com", "batch": "База 182"}, {"id": "US-MED-149", "slug": "kramer", "name": "Roger Kramer", "city": "Mendota Heights", "state": "MN", "email": "rkramer@kramerlitigation.com", "batch": "База 182"}, {"id": "US-MED-150", "slug": "tarlow", "name": "Buzz Tarlow", "city": "Bozeman", "state": "MT", "email": "jtarlow@lawmt.com", "batch": "База 182"}, {"id": "US-MED-151", "slug": "carlson", "name": "Ken Carlson", "city": "Winston-Salem", "state": "NC", "email": "kcarlson@constangy.com", "batch": "База 182"}, {"id": "US-MED-152", "slug": "ronald-gibson", "name": "Ronald Gibson", "city": "Charlotte", "state": "NC", "email": "ron@gibsonadllaw.com", "batch": "База 182"}, {"id": "US-MED-153", "slug": "rakowsky", "name": "Connie Rakowsky", "city": "Concord", "state": "NH", "email": "connie.rakowsky@gmail.com", "batch": "База 182"}, {"id": "US-MED-154", "slug": "hollyer", "name": "A. Rene Hollyer", "city": "Cedar Grove", "state": "NJ", "email": "arh-esq@hollyerlaw.com", "batch": "База 182"}, {"id": "US-MED-155", "slug": "mccaffrey", "name": "Eugene McCaffrey", "city": "Ocean City", "state": "NJ", "email": "ejm@mccaffreyadr.com", "batch": "База 182"}, {"id": "US-MED-156", "slug": "jarmie", "name": "Mark Jarmie", "city": "Albuquerque", "state": "NM", "email": "mark@jarmieadr.com", "batch": "База 182"}, {"id": "US-MED-157", "slug": "moxley", "name": "Charles Moxley", "city": "New York", "state": "NY", "email": "cmoxley@moxleyadr.org", "batch": "База 182"}, {"id": "US-MED-158", "slug": "singer", "name": "David Singer", "city": "New York", "state": "NY", "email": "peopledavidc.singerpartnersinger.david@dorsey.com", "batch": "База 182"}, {"id": "US-MED-159", "slug": "sussman", "name": "Edna Sussman", "city": "New York", "state": "NY", "email": "esussman@sussmanadr.com", "batch": "База 182"}, {"id": "US-MED-160", "slug": "gottlieb", "name": "Krista Gottlieb", "city": "Buffalo", "state": "NY", "email": "kg@kristagottlieb.com", "batch": "База 182"}, {"id": "US-MED-161", "slug": "echevarria", "name": "Margarita Echevarria", "city": "New York", "state": "NY", "email": "margarita@echevarriaadr.com", "batch": "База 182"}, {"id": "US-MED-162", "slug": "harris", "name": "Robert Harris", "city": "New York", "state": "NY", "email": "robert.harris@positivelyneutral.com", "batch": "База 182"}, {"id": "US-MED-163", "slug": "townley", "name": "Rosemary Townley", "city": "New York", "state": "NY", "email": "mvolpe@venable.com", "batch": "База 182"}, {"id": "US-MED-164", "slug": "rosmarin", "name": "Sam Rosmarin", "city": "New York", "state": "NY", "email": "sam@rosmarinadr.com", "batch": "База 182"}, {"id": "US-MED-165", "slug": "baum", "name": "Simeon Baum", "city": "New York", "state": "NY", "email": "info@mediators.com", "batch": "База 182"}, {"id": "US-MED-166", "slug": "rossi", "name": "Thomas Rossi", "city": "Fresh Meadows", "state": "NY", "email": "trossi@rcsklaw.com", "batch": "База 182"}, {"id": "US-MED-167", "slug": "erney", "name": "Robert Erney", "city": "Columbus", "state": "OH", "email": "robert.erney@erneylaw.com", "batch": "База 182"}, {"id": "US-MED-168", "slug": "repicky", "name": "Thomas Repicky", "city": "Columbus", "state": "OH", "email": "tomrepicky@sbcglobal.net", "batch": "База 182"}, {"id": "US-MED-169", "slug": "wilson", "name": "Bo Wilson", "city": "Charleston", "state": "SC", "email": "bwilson@wilsonheyward.com", "batch": "База 182"}, {"id": "US-MED-170", "slug": "calamari", "name": "Bob Calamari", "city": "Myrtle Beach", "state": "SC", "email": "bob@calamarimediation.com", "batch": "База 182"}, {"id": "US-MED-171", "slug": "daniels", "name": "Christopher Daniels", "city": "Columbia", "state": "SC", "email": "chris@danielsmediation.com", "batch": "База 182"}, {"id": "US-MED-172", "slug": "sanders", "name": "Darren Sanders", "city": "Mount Pleasant", "state": "SC", "email": "darren@sandersadr.com", "batch": "База 182"}, {"id": "US-MED-173", "slug": "englebardt", "name": "Eric Englebardt", "city": "Greenville", "state": "SC", "email": "erick.englebardteric@greenvillesclaw.com", "batch": "База 182"}, {"id": "US-MED-174", "slug": "austen", "name": "Jon Austen", "city": "Charleston", "state": "SC", "email": "jon@austenmediation.com", "batch": "База 182"}, {"id": "US-MED-175", "slug": "lewis", "name": "Regina Lewis", "city": "Columbia", "state": "SC", "email": "regina@lewislawandmediation.com", "batch": "База 182"}, {"id": "US-MED-176", "slug": "anderson", "name": "Adrienne Anderson", "city": "Knoxville", "state": "TN", "email": "aanderson@andersonvantol.com", "batch": "База 182"}, {"id": "US-MED-177", "slug": "hagan", "name": "Mary Beth Hagan", "city": "Murfreesboro", "state": "TN", "email": "marybeth@haganlg.com", "batch": "База 182"}, {"id": "US-MED-178", "slug": "noell", "name": "Robert Noell", "city": "Knoxville", "state": "TN", "email": "rnoell@wmbac.com", "batch": "База 182"}, {"id": "US-MED-179", "slug": "taylor", "name": "Scott Taylor", "city": "Knoxville", "state": "TN", "email": "staylor@bsmlaw.com", "batch": "База 182"}, {"id": "US-MED-181", "slug": "bayer", "name": "Karl Bayer", "city": "Austin", "state": "TX", "email": "karl@karlbayer.com", "batch": "База 182"}, {"id": "US-MED-182", "slug": "reddy", "name": "Krishna Reddy", "city": "San Antonio", "state": "TX", "email": "kreddy@mrlawtx.com", "batch": "База 182"}, {"id": "US-MED-183", "slug": "roser", "name": "Norman Roser", "city": "Houston", "state": "TX", "email": "norman@greenwaymediation.com", "batch": "База 182"}, {"id": "US-MED-184", "slug": "pryor", "name": "Will Pryor", "city": "Dallas", "state": "TX", "email": "wpryor@willpryor.com", "batch": "База 182"}, {"id": "US-MED-185", "slug": "bohling", "name": "William Bohling", "city": "Ivins", "state": "UT", "email": "wbb@bohlingmediation.com", "batch": "База 182"}, {"id": "US-MED-186", "slug": "powers", "name": "Adam Powers", "city": "Middlebury", "state": "VT", "email": "tel.802-388-2211fax802-388-1113adam@markspowers.com", "batch": "База 182"}, {"id": "US-MED-187", "slug": "odell", "name": "Donald O'Dell", "city": "Huntington", "state": "WV", "email": "dodell@odellmediation.com", "batch": "База 182"}, {"id": "US-MED-188", "slug": "brian-doyle", "name": "Brian Doyle", "city": "San Jose", "state": "CA", "email": "brianlukedoyle@gmail.com", "batch": "База 182"}, {"id": "US-MED-189", "slug": "haley", "name": "David Haley", "city": "San Jose", "state": "CA", "email": "daha2@comcast.net", "batch": "База 182"}, {"id": "US-MED-190", "slug": "hoffman", "name": "David Hoffman", "city": "San Jose", "state": "CA", "email": "dshoffmanesq@aol.com", "batch": "База 182"}, {"id": "US-MED-191", "slug": "simn", "name": "Juan Simón", "city": "Palo Alto / San Mateo", "state": "CA", "email": "simoninjurylaw@sbcglobal.net", "batch": "База 182"}, {"id": "US-MED-192", "slug": "laeuchli", "name": "Urs Laeuchli", "city": "San Francisco", "state": "CA", "email": "laeuchli1@gmail.com", "batch": "База 182"}, {"id": "US-MED-193", "slug": "aleks-jagiella", "name": "Aleks I Jagiella", "city": "St. Petersburg / Clearwater", "state": "FL", "email": "aleksjagiella@gmail.com", "batch": "База 182"}, {"id": "US-MED-194", "slug": "hunt", "name": "Daniel H Hunt", "city": "Miami", "state": "FL", "email": "dhuntlaw@gmail.com", "batch": "База 182"}, {"id": "US-MED-195", "slug": "david-williams", "name": "David B Williams", "city": "Tampa", "state": "FL", "email": "law@gmail.com", "batch": "База 182"}, {"id": "US-MED-197", "slug": "guy-spicola", "name": "Guy W Spicola", "city": "Tampa", "state": "FL", "email": "gspicola@tampabay.rr.com", "batch": "База 182"}, {"id": "US-MED-198", "slug": "jeff-kottkamp", "name": "Jeff Kottkamp", "city": "Fort Myers / Naples", "state": "FL", "email": "jeffkottkamp@gmail.com", "batch": "База 182"}, {"id": "US-MED-199", "slug": "leslie-stein", "name": "Leslie Reicin Stein", "city": "Tampa", "state": "FL", "email": "leslie.stein2@verizon.net", "batch": "База 182"}, {"id": "US-MED-200", "slug": "melvia-green", "name": "Melvia B Green", "city": "Tampa", "state": "FL", "email": "melviabgreen@gmail.com", "batch": "База 182"}, {"id": "US-MED-201", "slug": "koss", "name": "Russell S Koss", "city": "Sarasota / Bradenton", "state": "FL", "email": "kosslaw@gmail.com", "batch": "База 182"}, {"id": "US-MED-202", "slug": "platau", "name": "Steven M Platau", "city": "Tampa", "state": "FL", "email": "steveplatau@verizon.net", "batch": "База 182"}, {"id": "US-MED-203", "slug": "mowrey", "name": "Theresa Mowrey", "city": "St. Petersburg / Clearwater", "state": "FL", "email": "theresamowrey@gmail.com", "batch": "База 182"}, {"id": "US-MED-204", "slug": "gear", "name": "Trescot J Gear", "city": "Jacksonville", "state": "FL", "email": "trescotgear@gmail.com", "batch": "База 182"}, {"id": "US-MED-205", "slug": "capito", "name": "William J Capito", "city": "Tampa", "state": "FL", "email": "capitob@msn.com", "batch": "База 182"}, {"id": "US-MED-208", "slug": "gambill", "name": "Cleve Gambill", "city": "Louisville", "state": "KY", "email": "gambillmediation@aol.com", "batch": "База 182"}, {"id": "US-MED-209", "slug": "fagg", "name": "Russell Fagg", "city": "Billings", "state": "MT", "email": "rfagg@icloud.com", "batch": "База 182"}, {"id": "US-MED-210", "slug": "nash", "name": "Nan Nash", "city": "Albuquerque", "state": "NM", "email": "nannash214@gmail.com", "batch": "База 182"}, {"id": "US-MED-211", "slug": "zeiser", "name": "Daniel Zeiser", "city": "Cleveland", "state": "OH", "email": "danzeiser@aol.com", "batch": "База 182"}, {"id": "US-MED-212", "slug": "dehoff", "name": "Paul DeHoff", "city": "Murfreesboro", "state": "TN", "email": "dehofflaw@bellsouth.net", "batch": "База 182"}, {"id": "US-MED-213", "slug": "bret-bray", "name": "Bret Bray", "city": "Johnson City", "state": "TX", "email": "bbray@tstar.net", "batch": "База 182"}, {"id": "US-MED-214", "slug": "cheryl-mcmullan", "name": "Cheryl McMullan", "city": "San Antonio", "state": "TX", "email": "attyelder@aol.com", "batch": "База 182"}, {"id": "US-MED-219", "slug": "bage", "name": "Scott Bage", "city": "San Antonio", "state": "TX", "email": "scottbage@yahoo.com", "batch": "База 182"}, {"id": "US-MED-220", "slug": "thomas-cipolla", "name": "Thomas Cipolla", "city": "Austin", "state": "TX", "email": "tcipollapc@msn.com", "batch": "База 182"}, {"id": "US-MED-221", "slug": "tom-collins", "name": "Tom Collins", "city": "Horseshoe Bay", "state": "TX", "email": "adr@gmail.com", "batch": "База 182"}];
+const BY_ID = Object.fromEntries(DIRECTORY.map(m => [m.id, m]));
+const BY_SLUG = Object.fromEntries(DIRECTORY.map(m => [m.slug, m]));
 
-let visitsData = [];
+const TZ_USER = "Asia/Tbilisi"; // UTC+4
+let allVisits = [];
+let outreachState = {};
+let selectedPeriod = "3d"; // '3d' | 'today' | 'yesterday' | 'daybefore' | 'all'
+let outreachFilter = "all"; // 'all' | 'opened' | 'unopened' | 'bounce'
+let countdown = 15;
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function formatDateKey(dateObj, tz = TZ_USER) {
+  // Returns YYYY-MM-DD in target timezone
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(dateObj);
+  const y = parts.find(p => p.type === "year").value;
+  const m = parts.find(p => p.type === "month").value;
+  const d = parts.find(p => p.type === "day").value;
+  return `${y}-${m}-${d}`;
+}
+
+function formatRuDate(ymd) {
+  const [y, m, d] = ymd.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+function getThreeDayKeys() {
+  const now = new Date();
+  const today = formatDateKey(now);
+  // Compute yesterday and day before yesterday cleanly via UTC noon of Tbilisi today
+  const [y, m, d] = today.split("-").map(Number);
+  const base = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const yest = new Date(base.getTime() - 86400000);
+  const dbf = new Date(base.getTime() - 2 * 86400000);
+  return {
+    today,
+    yesterday: yest.toISOString().slice(0, 10),
+    daybefore: dbf.toISOString().slice(0, 10),
+  };
+}
 
 function normalizeSlug(raw) {
-  const cleaned = (raw || '').replace(/\/+$/, '').replace(/^.*\//, '').trim();
-  return cleaned || 'tell';
+  if (!raw) return "";
+  return String(raw).trim().replace(/^\/+|\/+$/g, "").split("/")[0].replace(/-ru$/i, "").toLowerCase();
 }
 
-function renderCards() {
-  const container = document.getElementById('mediatorsGrid');
-  container.innerHTML = '';
+function isBounceOrDead(note) {
+  const n = (note || "").toLowerCase();
+  return n.includes("bounce") || n.includes("мёртв") || n.includes("мертв") || n.includes("550") || n.includes("не отправлял") || n.includes("отказ");
+}
 
-  const openedSlugs = new Set(visitsData.map(v => normalizeSlug(v.slug).toLowerCase()));
+function resolveOutreachDate(rec) {
+  // If note explicitly tags DD.MM (e.g. "Отправлено 21.12" or "(22.12)"), respect that exact day
+  const note = rec.note || "";
+  const m = note.match(/(\d{2})\.(\d{2})(?:\.(\d{4}))?/);
+  if (m) {
+    const dd = m[1], mm = m[2];
+    const yyyy = m[3] || (rec.updated_at ? rec.updated_at.slice(0, 4) : String(new Date().getFullYear()));
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  if (rec.updated_at) {
+    const dt = new Date(rec.updated_at);
+    if (!isNaN(dt.getTime())) return formatDateKey(dt);
+  }
+  return "";
+}
 
-  MEDIATORS.forEach(m => {
-    const mediatorVisits = visitsData.filter(v => (v.slug || '').toLowerCase().includes(m.slug.toLowerCase()));
-    const isOpened = mediatorVisits.length > 0;
-    const lastVisit = isOpened ? mediatorVisits[0] : null;
+function resolveVisitDate(v) {
+  if (!v.received_at) return "";
+  const dt = new Date(v.received_at);
+  if (isNaN(dt.getTime())) return "";
+  return formatDateKey(dt);
+}
 
-    const card = document.createElement('div');
-    card.className = `p-4 rounded-xl border transition-all ${
-      isOpened 
-        ? 'bg-emerald-950/20 border-emerald-500/50 shadow-lg shadow-emerald-950/50' 
-        : 'bg-slate-900 border-slate-800'
-    }`;
+function formatTimeDual(iso) {
+  const dt = new Date(iso);
+  if (isNaN(dt.getTime())) return iso || "—";
+  const tb = new Intl.DateTimeFormat("ru-RU", {
+    timeZone: TZ_USER, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+  }).format(dt);
+  const et = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", hour: "numeric", minute: "2-digit", hour12: true
+  }).format(dt);
+  return `${tb} (Тб) · ${et} ET`;
+}
 
-    card.innerHTML = `
-      <div class="flex justify-between items-start mb-2">
-        <span class="text-[10px] font-mono px-2 py-0.5 rounded ${isOpened ? 'bg-emerald-900 text-emerald-200' : 'bg-slate-800 text-slate-400'}">
-          ${m.id} · ${m.state}
-        </span>
-        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5 ${
-          isOpened 
-            ? 'bg-emerald-500 text-slate-950' 
-            : 'bg-slate-800 text-slate-400'
-        }">
-          <span class="w-2 h-2 rounded-full ${isOpened ? 'bg-slate-950 animate-ping' : 'bg-slate-600'}"></span>
-          ${isOpened ? `ОТКРЫЛ (${mediatorVisits.length})` : 'ОЖИДАЕТ'}
-        </span>
+function getOutreachRows() {
+  const rows = [];
+  for (const [id, rec] of Object.entries(outreachState)) {
+    if (!rec || !rec.sent) continue;
+    if (id.startsWith("__")) continue;
+    const meta = BY_ID[id] || { id, slug: "", name: id, city: "", state: "", email: "", batch: "Другие" };
+    const dateKey = resolveOutreachDate(rec);
+    const bounce = isBounceOrDead(rec.note);
+    rows.push({
+      id,
+      slug: meta.slug,
+      name: meta.name,
+      city: meta.city,
+      state: meta.state,
+      email: meta.email,
+      batch: meta.batch,
+      dateKey,
+      note: rec.note || "",
+      bounce,
+      updated_at: rec.updated_at || "",
+    });
+  }
+  rows.sort((a, b) => (b.dateKey.localeCompare(a.dateKey) || b.updated_at.localeCompare(a.updated_at)));
+  return rows;
+}
+
+function getCleanUSVisits() {
+  return allVisits.filter(v => {
+    if (v.country_code !== "US") return false;
+    const slug = normalizeSlug(v.slug);
+    if (!slug || slug.startsWith("__") || slug.includes("deploy_test")) return false;
+    return true;
+  }).map(v => {
+    const slug = normalizeSlug(v.slug);
+    const meta = BY_SLUG[slug] || null;
+    return {
+      ...v,
+      cleanSlug: slug,
+      dateKey: resolveVisitDate(v),
+      mediatorName: meta ? meta.name : (v.title ? v.title.split("|")[0].trim() : slug),
+      mediatorId: meta ? meta.id : "",
+      mediatorState: meta ? meta.state : "",
+    };
+  });
+}
+
+function matchesPeriod(dateKey, keys) {
+  if (selectedPeriod === "all") return true;
+  if (selectedPeriod === "today") return dateKey === keys.today;
+  if (selectedPeriod === "yesterday") return dateKey === keys.yesterday;
+  if (selectedPeriod === "daybefore") return dateKey === keys.daybefore;
+  return dateKey === keys.today || dateKey === keys.yesterday || dateKey === keys.daybefore;
+}
+
+function setPeriod(p) {
+  selectedPeriod = p;
+  ["3d", "today", "yesterday", "daybefore", "all"].forEach(k => {
+    document.getElementById("pill-" + k)?.classList.toggle("active", k === p);
+  });
+  renderAll();
+}
+
+function setOutreachFilter(f) {
+  outreachFilter = f;
+  ["all", "opened", "unopened", "bounce"].forEach(k => {
+    document.getElementById("of-" + k)?.classList.toggle("active", k === f);
+  });
+  renderAll();
+}
+
+function computeDayStats(dateKey, visits, outreachRows) {
+  const dayVisits = visits.filter(v => v.dateKey === dateKey);
+  const uniqSlugs = new Set(dayVisits.map(v => v.cleanSlug));
+  const dayOutreach = outreachRows.filter(r => r.dateKey === dateKey);
+  const sentClean = dayOutreach.filter(r => !r.bounce).length;
+  const bounced = dayOutreach.filter(r => r.bounce).length;
+  const conv = sentClean > 0 ? ((uniqSlugs.size / sentClean) * 100).toFixed(1) : "0.0";
+  return {
+    visits: dayVisits.length,
+    unique: uniqSlugs.size,
+    sentClean,
+    bounced,
+    conv,
+  };
+}
+
+function renderAll() {
+  const keys = getThreeDayKeys();
+  const visits = getCleanUSVisits();
+  const outreachRows = getOutreachRows();
+
+  // 1. Render 3-Day Comparison Cards
+  const dayDefs = [
+    { id: "today", label: "Сегодня", dateKey: keys.today, icon: "🟢" },
+    { id: "yesterday", label: "Вчера", dateKey: keys.yesterday, icon: "🔵" },
+    { id: "daybefore", label: "Позавчера", dateKey: keys.daybefore, icon: "🟣" },
+  ];
+
+  document.getElementById("threeDayCards").innerHTML = dayDefs.map(d => {
+    const st = computeDayStats(d.dateKey, visits, outreachRows);
+    const isActive = selectedPeriod === d.id;
+    return `
+      <div onclick="setPeriod('${d.id}')" class="day-card bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg ${isActive ? 'active' : ''}">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span>${d.icon}</span>
+            <span class="font-extrabold text-base text-white">${d.label}</span>
+          </div>
+          <span class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-slate-700">${formatRuDate(d.dateKey)}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3">
+            <div class="text-slate-400 text-[11px] mb-0.5">Отправлено писем</div>
+            <div class="text-2xl font-black font-mono text-white">${st.sentClean}</div>
+            ${st.bounced ? `<div class="text-[10px] text-rose-400 mt-0.5">+${st.bounced} bounce / мёртв.</div>` : `<div class="text-[10px] text-slate-500 mt-0.5">чистая отправка</div>`}
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3">
+            <div class="text-slate-400 text-[11px] mb-0.5">🇺🇸 US-переходов</div>
+            <div class="text-2xl font-black font-mono text-sky-400">${st.visits}</div>
+            <div class="text-[10px] text-emerald-400 mt-0.5 font-semibold">${st.unique} уник. медиаторов</div>
+          </div>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs">
+          <span class="text-slate-400">Конверсия в открытие (US):</span>
+          <span class="font-mono font-bold ${Number(st.conv) > 0 ? 'text-emerald-400' : 'text-slate-500'}">${st.conv}%</span>
+        </div>
       </div>
-      <div class="font-bold text-sm text-white mb-1">${m.name}</div>
-      <div class="text-xs text-blue-400 font-mono mb-2">
-        <a href="https://zonus.co/${m.slug}" target="_blank" class="hover:underline">zonus.co/${m.slug}</a>
-      </div>
-      ${
-        isOpened && lastVisit
-          ? `<div class="bg-slate-950/70 p-2.5 rounded border border-emerald-900/50 text-[11px] text-emerald-300 font-mono">
-               <div>📍 ${lastVisit.city || 'US'}, ${lastVisit.region || lastVisit.country_code}</div>
-               <div class="text-[10px] text-slate-400 mt-0.5">🕒 ${new Date(lastVisit.received_at || lastVisit.timestamp).toLocaleTimeString()} · ${lastVisit.device || 'Desktop'}</div>
-             </div>`
-          : `<div class="text-[11px] text-slate-500 truncate" title="${m.email}">Email: ${m.email}</div>`
-      }
     `;
-    container.appendChild(card);
+  }).join("");
+
+  // 2. Filter visits & outreach by selected period
+  const fVisits = visits.filter(v => matchesPeriod(v.dateKey, keys));
+  const fOutreach = outreachRows.filter(r => matchesPeriod(r.dateKey, keys));
+  const sentCleanCount = fOutreach.filter(r => !r.bounce).length;
+  const bounceCount = fOutreach.filter(r => r.bounce).length;
+  const uniqVisitSlugs = new Set(fVisits.map(v => v.cleanSlug));
+  const convPct = sentCleanCount > 0 ? ((uniqVisitSlugs.size / sentCleanCount) * 100).toFixed(1) : "0.0";
+
+  document.getElementById("sumSent").textContent = sentCleanCount;
+  document.getElementById("sumVisits").textContent = fVisits.length;
+  document.getElementById("sumUnique").textContent = uniqVisitSlugs.size;
+  document.getElementById("sumConv").textContent = convPct + "%";
+  document.getElementById("sumBounce").textContent = bounceCount;
+
+  const periodLabels = {
+    "3d": `3 дня: ${formatRuDate(keys.daybefore)} — ${formatRuDate(keys.today)}`,
+    "today": `Сегодня: ${formatRuDate(keys.today)}`,
+    "yesterday": `Вчера: ${formatRuDate(keys.yesterday)}`,
+    "daybefore": `Позавчера: ${formatRuDate(keys.daybefore)}`,
+    "all": "За всё время",
+  };
+  document.getElementById("activePeriodLabel").textContent = periodLabels[selectedPeriod];
+
+  // 3. Group US visits by mediator
+  const byMed = new Map();
+  for (const v of fVisits) {
+    if (!byMed.has(v.cleanSlug)) {
+      byMed.set(v.cleanSlug, {
+        slug: v.cleanSlug,
+        name: v.mediatorName,
+        id: v.mediatorId,
+        state: v.mediatorState,
+        count: 0,
+        lastAt: v.received_at,
+        locations: new Set(),
+        devices: new Set(),
+      });
+    }
+    const g = byMed.get(v.cleanSlug);
+    g.count++;
+    if (v.received_at > g.lastAt) g.lastAt = v.received_at;
+    const loc = [v.city, v.region].filter(x => x && x !== "US").join(", ") || "США";
+    g.locations.add(loc);
+    if (v.device) g.devices.add(v.device);
+  }
+
+  const openedList = [...byMed.values()].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+  document.getElementById("openedCountBadge").textContent = openedList.length;
+
+  const openedGrid = document.getElementById("openedGrid");
+  if (!openedList.length) {
+    openedGrid.innerHTML = `<div class="col-span-full bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center text-slate-500 text-xs">За выбранный период переходов из США пока нет.</div>`;
+  } else {
+    openedGrid.innerHTML = openedList.map(m => `
+      <div class="bg-slate-900 border border-emerald-800/50 rounded-2xl p-4 shadow-md flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-bold text-white text-sm">${esc(m.name)}</span>
+            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60">👁 ${m.count}</span>
+          </div>
+          <div class="text-[11px] text-slate-400 font-mono">/${esc(m.slug)} ${m.state ? `· ${esc(m.state)}` : ""}</div>
+          <div class="text-xs text-sky-300 mt-2">📍 ${esc([...m.locations].join(" · "))}</div>
+          <div class="text-[11px] text-slate-400 mt-1 font-mono">Последний визит: ${formatTimeDual(m.lastAt)}</div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+          <span class="text-[11px] text-slate-400 font-mono">${esc([...m.devices].join(", ") || "Desktop")}</span>
+          <div class="flex gap-1.5">
+            <a href="https://zonus.co/${m.slug}" target="_blank" class="px-2.5 py-1 rounded bg-sky-950 text-sky-300 border border-sky-800/60 text-[11px] font-semibold hover:bg-sky-900">EN ↗</a>
+            <a href="https://zonus.co/${m.slug}-ru" target="_blank" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-semibold hover:bg-slate-700">RU ↗</a>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // 4. Live US Visits Stream Table
+  document.getElementById("eventCountBadge").textContent = `${fVisits.length} событий`;
+  const evBody = document.getElementById("eventsTableBody");
+  if (!fVisits.length) {
+    evBody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500 font-sans">За выбранный период переходов из США пока нет.</td></tr>`;
+  } else {
+    evBody.innerHTML = fVisits.map(v => {
+      const loc = [v.city, v.region].filter(x => x && x !== "US").join(", ") || "United States";
+      return `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-3 px-4 whitespace-nowrap text-slate-200">${formatTimeDual(v.received_at)}</td>
+          <td class="py-3 px-4">
+            <div class="font-sans font-semibold text-white">${esc(v.mediatorName)}</div>
+            <a href="https://zonus.co/${v.cleanSlug}" target="_blank" class="text-sky-400 hover:underline">zonus.co/${esc(v.cleanSlug)}</a>
+          </td>
+          <td class="py-3 px-4 text-emerald-300">🇺🇸 ${esc(loc)}</td>
+          <td class="py-3 px-4 text-slate-400">${esc(v.ip || "—")}</td>
+          <td class="py-3 px-4 text-slate-300">${esc(v.device || "Desktop")}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // 5. Outreach Table for selected period
+  const visitsBySlugAll = {};
+  for (const v of visits) {
+    visitsBySlugAll[v.cleanSlug] = (visitsBySlugAll[v.cleanSlug] || 0) + 1;
+  }
+
+  const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+  const filteredOut = fOutreach.filter(r => {
+    const vCount = r.slug ? (visitsBySlugAll[r.slug] || 0) : 0;
+    if (outreachFilter === "opened" && vCount === 0) return false;
+    if (outreachFilter === "unopened" && (vCount > 0 || r.bounce)) return false;
+    if (outreachFilter === "bounce" && !r.bounce) return false;
+    if (q) {
+      const hay = `${r.id} ${r.name} ${r.email} ${r.slug} ${r.note} ${r.city} ${r.state}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
   });
 
-  // Update Metrics
-  const total = visitsData.length;
-  const uniqueCount = openedSlugs.size;
-  const rate = MEDIATORS.length > 0 ? ((uniqueCount / MEDIATORS.length) * 100).toFixed(1) : '0.0';
-
-  document.getElementById('metricTotalVisits').innerText = total;
-  document.getElementById('metricUniqueMediators').innerText = `${uniqueCount} / ${MEDIATORS.length}`;
-  document.getElementById('metricConversionRate').innerText = `${rate}%`;
-
-  const mobiles = visitsData.filter(v => (v.device || '').toLowerCase() === 'mobile').length;
-  const desktops = total - mobiles;
-  document.getElementById('metricDevices').innerText = `Mobile: ${mobiles} · Desktop: ${desktops}`;
-}
-
-function renderTable() {
-  const tbody = document.getElementById('eventsTableBody');
-  document.getElementById('eventCountBadge').innerText = `${visitsData.length} событий`;
-
-  if (visitsData.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">Пока нет переходов из США. Как только медиатор кликнет по ссылке — событие появится здесь мгновенно!</td></tr>`;
-    return;
+  document.getElementById("outreachCountBadge").textContent = filteredOut.length;
+  const outBody = document.getElementById("outreachTableBody");
+  if (!filteredOut.length) {
+    outBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500">Нет записей рассылки за выбранный период.</td></tr>`;
+  } else {
+    outBody.innerHTML = filteredOut.map(r => {
+      const vCount = r.slug ? (visitsBySlugAll[r.slug] || 0) : 0;
+      const statusHtml = r.bounce
+        ? `<span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800/70 text-[11px] font-semibold">⚠️ ${esc(r.note || "Bounce / мёртв.")}</span>`
+        : `<span class="px-2 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-800/60 text-[11px] font-semibold">✓ ${esc(r.note || "Отправлено")}</span>`;
+      const visitHtml = vCount > 0
+        ? `<span class="font-mono font-bold text-emerald-400">🇺🇸 ${vCount} перех.</span>`
+        : `<span class="font-mono text-slate-500">0</span>`;
+      return `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">${r.dateKey ? formatRuDate(r.dateKey) : "—"}</td>
+          <td class="py-3 px-4">
+            <div class="font-semibold text-white">${esc(r.name)}</div>
+            <div class="text-[11px] text-slate-400 font-mono">${esc(r.id)} ${r.state ? `· ${esc(r.city)}, ${esc(r.state)}` : ""}</div>
+          </td>
+          <td class="py-3 px-4 font-mono text-sky-300">${esc(r.email || "—")}</td>
+          <td class="py-3 px-4">${statusHtml}</td>
+          <td class="py-3 px-4 whitespace-nowrap">${visitHtml}</td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            ${r.slug ? `
+              <a href="https://zonus.co/${r.slug}" target="_blank" class="px-2 py-1 rounded bg-sky-950 text-sky-300 border border-sky-800/60 text-[11px] font-semibold mr-1">EN ↗</a>
+              <a href="https://zonus.co/${r.slug}-ru" target="_blank" class="px-2 py-1 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-semibold">RU ↗</a>
+            ` : "—"}
+          </td>
+        </tr>
+      `;
+    }).join("");
   }
-
-  tbody.innerHTML = visitsData.map(v => {
-    const timeStr = new Date(v.received_at || v.timestamp).toLocaleString('ru-RU');
-    const slugStr = normalizeSlug(v.slug);
-    const titleHtml = v.title ? `<div class="text-[11px] text-slate-400 font-sans font-normal truncate max-w-xs">${v.title}</div>` : '';
-    return `
-      <tr class="hover:bg-slate-800/40 transition">
-        <td class="py-2.5 px-4 text-slate-400">${timeStr}</td>
-        <td class="py-2.5 px-4 font-bold text-blue-400">
-          <a href="https://zonus.co/${slugStr}" target="_blank" class="hover:underline">zonus.co/${slugStr}</a>
-          ${titleHtml}
-        </td>
-        <td class="py-2.5 px-4 text-emerald-400">${v.city || 'US'}, ${v.region || 'US'}</td>
-        <td class="py-2.5 px-4 text-slate-400">${v.ip || '—'}</td>
-        <td class="py-2.5 px-4 text-slate-300">${v.device || 'Desktop'}</td>
-      </tr>
-    `;
-  }).join('');
 }
 
-async function fetchVisits() {
+async function refreshAll() {
   try {
-    const endpoint = (window.location.protocol === 'file:') ? 'https://zonus.co/api/track' : '/api/track';
-    const res = await fetch(endpoint);
-    if (res.ok) {
-      const data = await res.json();
-      visitsData = data.visits || [];
-      renderCards();
-      renderTable();
-    }
+    const [vRes, oRes] = await Promise.all([
+      fetch("/api/track?limit=20000", { cache: "no-store" }),
+      fetch("/api/outreach-state", { cache: "no-store" }),
+    ]);
+    const vData = await vRes.json();
+    const oData = await oRes.json();
+    if (vData && vData.success) allVisits = vData.visits || [];
+    if (oData && oData.success) outreachState = oData.state || {};
+    renderAll();
+    countdown = 15;
   } catch (e) {
-    console.error('Fetch error:', e);
+    console.error("Analytics fetch error:", e);
   }
 }
 
-// Initial render & polling
-fetchVisits();
-renderCards();
-
-let countdown = 15;
 setInterval(() => {
   countdown--;
-  document.getElementById('refreshTimer').innerText = `Авто: ${countdown}с`;
   if (countdown <= 0) {
-    countdown = 15;
-    fetchVisits();
+    refreshAll();
   }
+  const el = document.getElementById("refreshStatus");
+  if (el) el.textContent = `Авто: ${countdown}с`;
 }, 1000);
+
+refreshAll();
 </script>
 </body>
 </html>
