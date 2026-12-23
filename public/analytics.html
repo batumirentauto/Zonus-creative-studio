@@ -211,7 +211,7 @@ function isBounceOrDead(note) {
 function resolveOutreachDate(rec) {
   // If note explicitly tags DD.MM (e.g. "Отправлено 21.12" or "(22.12)"), respect that exact day
   const note = rec.note || "";
-  const m = note.match(/(\d{2})\.(\d{2})(?:\.(\d{4}))?/);
+  const m = note.match(/(\d{2})\.(\d{2})(?:\.(\d{4}))?/);
   if (m) {
     const dd = m[1], mm = m[2];
     const yyyy = m[3] || (rec.updated_at ? rec.updated_at.slice(0, 4) : String(new Date().getFullYear()));
