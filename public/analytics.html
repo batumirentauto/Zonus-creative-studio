@@ -307,11 +307,16 @@ const MEDIATORS = [
 
 let visitsData = [];
 
+function normalizeSlug(raw) {
+  const cleaned = (raw || '').replace(/\/+$/, '').replace(/^.*\//, '').trim();
+  return cleaned || 'tell';
+}
+
 function renderCards() {
   const container = document.getElementById('mediatorsGrid');
   container.innerHTML = '';
 
-  const openedSlugs = new Set(visitsData.map(v => (v.slug || '').replace(/^.*\//, '').toLowerCase()));
+  const openedSlugs = new Set(visitsData.map(v => normalizeSlug(v.slug).toLowerCase()));
 
   MEDIATORS.forEach(m => {
     const mediatorVisits = visitsData.filter(v => (v.slug || '').toLowerCase().includes(m.slug.toLowerCase()));
@@ -380,12 +385,14 @@ function renderTable() {
 
   tbody.innerHTML = visitsData.map(v => {
     const timeStr = new Date(v.received_at || v.timestamp).toLocaleString('ru-RU');
-    const slugStr = (v.slug || '').replace(/^.*\//, '') || 'tell';
+    const slugStr = normalizeSlug(v.slug);
+    const titleHtml = v.title ? `<div class="text-[11px] text-slate-400 font-sans font-normal truncate max-w-xs">${v.title}</div>` : '';
     return `
       <tr class="hover:bg-slate-800/40 transition">
         <td class="py-2.5 px-4 text-slate-400">${timeStr}</td>
         <td class="py-2.5 px-4 font-bold text-blue-400">
           <a href="https://zonus.co/${slugStr}" target="_blank" class="hover:underline">zonus.co/${slugStr}</a>
+          ${titleHtml}
         </td>
         <td class="py-2.5 px-4 text-emerald-400">${v.city || 'US'}, ${v.region || 'US'}</td>
         <td class="py-2.5 px-4 text-slate-400">${v.ip || '—'}</td>
