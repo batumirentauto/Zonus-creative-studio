@@ -217,8 +217,9 @@ function resolveOutreachDate(rec) {
     const yyyy = m[3] || (rec.updated_at ? rec.updated_at.slice(0, 4) : String(new Date().getFullYear()));
     return `${yyyy}-${mm}-${dd}`;
   }
-  if (rec.updated_at) {
-    const dt = new Date(rec.updated_at);
+  const ts = rec.sent_at || rec.updated_at;
+  if (ts) {
+    const dt = new Date(ts);
     if (!isNaN(dt.getTime())) return formatDateKey(dt);
   }
   return "";

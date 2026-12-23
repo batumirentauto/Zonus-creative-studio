@@ -33,8 +33,11 @@ async function getPool(): Promise<any> {
           lead_id TEXT PRIMARY KEY,
           sent BOOLEAN NOT NULL DEFAULT false,
           note TEXT,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          sent_at TIMESTAMPTZ
         );
+        ALTER TABLE zonus_outreach ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ;
+        UPDATE zonus_outreach SET sent_at = updated_at WHERE sent = true AND sent_at IS NULL;
         CREATE TABLE IF NOT EXISTS zonus_dialer_calls (
           phone_e164 TEXT PRIMARY KEY,
           manager TEXT NOT NULL DEFAULT 'unassigned',
@@ -108,17 +111,29 @@ export async function listVisits(limit = 5000) {
 
 export async function listOutreach() {
   const pool = await getPool()
-  const r = await pool.query(`SELECT lead_id, sent, note, updated_at FROM zonus_outreach`)
-  const out: Record<string, { sent: boolean; note: string | null; updated_at: string }> = {}
-  for (const row of r.rows) out[row.lead_id] = { sent: row.sent, note: row.note, updated_at: new Date(row.updated_at).toISOString() }
+  const r = await pool.query(`SELECT lead_id, sent, note, updated_at, sent_at FROM zonus_outreach`)
+  const out: Record<string, { sent: boolean; note: string | null; updated_at: string; sent_at: string | null }> = {}
+  for (const row of r.rows) {
+    out[row.lead_id] = {
+      sent: row.sent,
+      note: row.note,
+      updated_at: new Date(row.updated_at).toISOString(),
+      sent_at: row.sent_at ? new Date(row.sent_at).toISOString() : null,
+    }
+  }
   return out
 }
 
 export async function setOutreach(leadId: string, sent: boolean, note?: string | null) {
   const pool = await getPool()
   await pool.query(
-    `INSERT INTO zonus_outreach (lead_id, sent, note, updated_at) VALUES ($1,$2,$3,now())
-     ON CONFLICT (lead_id) DO UPDATE SET sent = EXCLUDED.sent, note = COALESCE(EXCLUDED.note, zonus_outreach.note), updated_at = now()`,
+    `INSERT INTO zonus_outreach (lead_id, sent, note, updated_at, sent_at)
+     VALUES ($1,$2,$3,now(), CASE WHEN $2 THEN now() ELSE NULL END)
+     ON CONFLICT (lead_id) DO UPDATE SET
+       sent = EXCLUDED.sent,
+       note = COALESCE(EXCLUDED.note, zonus_outreach.note),
+       updated_at = now(),
+       sent_at = CASE WHEN EXCLUDED.sent THEN COALESCE(zonus_outreach.sent_at, now()) ELSE NULL END`,
     [leadId, sent, note ?? null],
   )
 }
