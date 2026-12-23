@@ -172,6 +172,11 @@ export const redirects: NextConfig['redirects'] = async () => {
     destination: 'https://mediators-production.up.railway.app/gallery-23/',
     permanent: false,
   }
+  const outreach23Redirect = {
+    source: '/outreach-23',
+    destination: 'https://mediators-production.up.railway.app/outreach-23.html',
+    permanent: false,
+  }
 
   // Meah Rothman Tell, Esq. - Mediator Showcase
   const meahTellRedirect = {
@@ -410,6 +415,7 @@ export const redirects: NextConfig['redirects'] = async () => {
     ...mediators182Redirects,
     showcaseRedirect,
     gallery23Redirect,
+    outreach23Redirect,
     meahTellRedirect,
     meahRedirect,
     mediatorRedirect,
