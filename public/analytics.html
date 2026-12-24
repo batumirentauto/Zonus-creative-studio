@@ -108,6 +108,8 @@
             <th class="py-3 px-4">Дата и время (Тбилиси / США ET)</th>
             <th class="py-3 px-4">Медиатор и ссылка</th>
             <th class="py-3 px-4">Локация (США)</th>
+            <th class="py-3 px-4">Время на сайте</th>
+            <th class="py-3 px-4">Скролл</th>
             <th class="py-3 px-4">IP</th>
             <th class="py-3 px-4">Устройство</th>
           </tr>
@@ -230,6 +232,15 @@ function resolveVisitDate(v) {
   const dt = new Date(v.received_at);
   if (isNaN(dt.getTime())) return "";
   return formatDateKey(dt);
+}
+
+function formatDuration(sec) {
+  if (sec === null || sec === undefined) return "—";
+  const s = Math.max(0, Math.round(Number(sec)));
+  if (s < 60) return `${s}с`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return rem > 0 ? `${m}м ${rem}с` : `${m}м`;
 }
 
 function formatTimeDual(iso) {
@@ -410,6 +421,8 @@ function renderAll() {
         lastAt: v.received_at,
         locations: new Set(),
         devices: new Set(),
+        maxDuration: null,
+        maxScroll: null,
       });
     }
     const g = byMed.get(v.cleanSlug);
@@ -418,6 +431,8 @@ function renderAll() {
     const loc = [v.city, v.region].filter(x => x && x !== "US").join(", ") || "США";
     g.locations.add(loc);
     if (v.device) g.devices.add(v.device);
+    if (typeof v.duration_sec === "number") g.maxDuration = g.maxDuration === null ? v.duration_sec : Math.max(g.maxDuration, v.duration_sec);
+    if (typeof v.max_scroll_pct === "number") g.maxScroll = g.maxScroll === null ? v.max_scroll_pct : Math.max(g.maxScroll, v.max_scroll_pct);
   }
 
   const openedList = [...byMed.values()].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
@@ -437,6 +452,7 @@ function renderAll() {
           <div class="text-[11px] text-slate-400 font-mono">/${esc(m.slug)} ${m.state ? `· ${esc(m.state)}` : ""}</div>
           <div class="text-xs text-sky-300 mt-2">📍 ${esc([...m.locations].join(" · "))}</div>
           <div class="text-[11px] text-slate-400 mt-1 font-mono">Последний визит: ${formatTimeDual(m.lastAt)}</div>
+          ${m.maxDuration !== null || m.maxScroll !== null ? `<div class="text-[11px] mt-1 font-mono ${m.maxDuration >= 15 || m.maxScroll >= 30 ? 'text-emerald-300' : 'text-amber-300'}">⏱ ${formatDuration(m.maxDuration)} · 📜 ${m.maxScroll !== null ? m.maxScroll + '%' : '—'}</div>` : ""}
         </div>
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
           <span class="text-[11px] text-slate-400 font-mono">${esc([...m.devices].join(", ") || "Desktop")}</span>
@@ -453,10 +469,14 @@ function renderAll() {
   document.getElementById("eventCountBadge").textContent = `${fVisits.length} событий`;
   const evBody = document.getElementById("eventsTableBody");
   if (!fVisits.length) {
-    evBody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500 font-sans">За выбранный период переходов из США пока нет.</td></tr>`;
+    evBody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 font-sans">За выбранный период переходов из США пока нет.</td></tr>`;
   } else {
     evBody.innerHTML = fVisits.map(v => {
       const loc = [v.city, v.region].filter(x => x && x !== "US").join(", ") || "United States";
+      const dur = v.duration_sec;
+      const scr = v.max_scroll_pct;
+      const durClass = dur === null || dur === undefined ? "text-slate-500" : (dur >= 15 ? "text-emerald-300 font-bold" : "text-amber-300");
+      const scrClass = scr === null || scr === undefined ? "text-slate-500" : (scr >= 30 ? "text-sky-300 font-bold" : "text-slate-400");
       return `
         <tr class="hover:bg-slate-800/40 transition">
           <td class="py-3 px-4 whitespace-nowrap text-slate-200">${formatTimeDual(v.received_at)}</td>
@@ -465,6 +485,8 @@ function renderAll() {
             <a href="https://zonus.co/${v.cleanSlug}" target="_blank" class="text-sky-400 hover:underline">zonus.co/${esc(v.cleanSlug)}</a>
           </td>
           <td class="py-3 px-4 text-emerald-300">🇺🇸 ${esc(loc)}</td>
+          <td class="py-3 px-4 whitespace-nowrap ${durClass}">${formatDuration(dur)}</td>
+          <td class="py-3 px-4 whitespace-nowrap ${scrClass}">${scr !== null && scr !== undefined ? scr + '%' : '—'}</td>
           <td class="py-3 px-4 text-slate-400">${esc(v.ip || "—")}</td>
           <td class="py-3 px-4 text-slate-300">${esc(v.device || "Desktop")}</td>
         </tr>

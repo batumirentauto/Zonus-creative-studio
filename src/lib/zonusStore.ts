@@ -29,6 +29,10 @@ async function getPool(): Promise<any> {
         );
         CREATE INDEX IF NOT EXISTS zonus_visits_received_idx ON zonus_visits (received_at DESC);
         CREATE INDEX IF NOT EXISTS zonus_visits_slug_idx ON zonus_visits (slug);
+        ALTER TABLE zonus_visits ADD COLUMN IF NOT EXISTS session_id TEXT;
+        ALTER TABLE zonus_visits ADD COLUMN IF NOT EXISTS duration_sec INTEGER;
+        ALTER TABLE zonus_visits ADD COLUMN IF NOT EXISTS max_scroll_pct INTEGER;
+        CREATE INDEX IF NOT EXISTS zonus_visits_session_idx ON zonus_visits (session_id);
         CREATE TABLE IF NOT EXISTS zonus_outreach (
           lead_id TEXT PRIMARY KEY,
           sent BOOLEAN NOT NULL DEFAULT false,
@@ -85,16 +89,36 @@ export type VisitInput = {
   device?: string
   country_code: string
   received_at?: string
+  session_id?: string
+  duration_sec?: number
+  max_scroll_pct?: number
+  event?: string
   [k: string]: unknown
 }
 
 export async function insertVisit(v: VisitInput) {
   const pool = await getPool()
+  const dur = typeof v.duration_sec === 'number' && Number.isFinite(v.duration_sec) ? Math.max(0, Math.min(86400, Math.round(v.duration_sec))) : null
+  const scr = typeof v.max_scroll_pct === 'number' && Number.isFinite(v.max_scroll_pct) ? Math.max(0, Math.min(100, Math.round(v.max_scroll_pct))) : null
+  const sid = typeof v.session_id === 'string' && v.session_id.length > 0 && v.session_id.length <= 120 ? v.session_id : null
+
+  if (v.event === 'engagement' && sid) {
+    const upd = await pool.query(
+      `UPDATE zonus_visits
+       SET duration_sec = GREATEST(COALESCE(duration_sec, 0), COALESCE($2, 0)),
+           max_scroll_pct = GREATEST(COALESCE(max_scroll_pct, 0), COALESCE($3, 0))
+       WHERE session_id = $1
+       RETURNING id`,
+      [sid, dur, scr],
+    )
+    return { id: upd.rows[0] ? String(upd.rows[0].id) : null, updated: upd.rowCount > 0 }
+  }
+
   const when = v.received_at && !isNaN(Date.parse(v.received_at)) ? v.received_at : new Date().toISOString()
   const r = await pool.query(
-    `INSERT INTO zonus_visits (slug,title,city,region,ip,device,country_code,received_at,raw)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-    [v.slug ?? null, v.title ?? null, v.city ?? null, v.region ?? null, v.ip ?? null, v.device ?? null, v.country_code, when, JSON.stringify(v)],
+    `INSERT INTO zonus_visits (slug,title,city,region,ip,device,country_code,received_at,raw,session_id,duration_sec,max_scroll_pct)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+    [v.slug ?? null, v.title ?? null, v.city ?? null, v.region ?? null, v.ip ?? null, v.device ?? null, v.country_code, when, JSON.stringify(v), sid, dur, scr],
   )
   return { id: String(r.rows[0].id), received_at: when }
 }
@@ -102,7 +126,7 @@ export async function insertVisit(v: VisitInput) {
 export async function listVisits(limit = 5000) {
   const pool = await getPool()
   const r = await pool.query(
-    `SELECT id,slug,title,city,region,ip,device,country_code,received_at
+    `SELECT id,slug,title,city,region,ip,device,country_code,received_at,duration_sec,max_scroll_pct
      FROM zonus_visits WHERE country_code = 'US' ORDER BY received_at DESC LIMIT $1`,
     [limit],
   )
